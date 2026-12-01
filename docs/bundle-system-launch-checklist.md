@@ -20,7 +20,7 @@ The `/bundle` path is rewritten to the storefront app by Cloudflare Pages `_redi
 - [ ] Confirm RLS is enabled on `bundle_events`; anonymous inserts are limited by the insert policy and no public SELECT is granted.
 - [ ] Confirm the new bundle order RPC is executable only by `service_role`.
 - [ ] Deploy the storefront and Edge Function code.
-- [ ] In Admin → Store settings, configure offers and popup behavior. Keep the popup disabled initially if you want to test direct campaign traffic first.
+- [ ] In Admin → Store settings, create/edit/remove offer tiers and configure popup behavior. Keep the popup disabled initially if you want to test direct campaign traffic first.
 
 ## QA
 - [ ] Open `/bundle?offer=5` on mobile and desktop; confirm 5 tattoos are preselected as the offer quantity (the offer, not tattoos, is preselected).
