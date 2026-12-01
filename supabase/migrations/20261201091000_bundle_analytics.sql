@@ -52,7 +52,22 @@ BEGIN
     v_name,
     nullif(left(coalesce(p_event->>'offer_id',''),80),''),
     CASE WHEN coalesce(p_event->>'quantity','') ~ '^[0-9]{1,2}$' THEN (p_event->>'quantity')::integer ELSE NULL END,
-    CASE WHEN coalesce(p_event->>'price','') ~ '^[0-9]+(\\.[0-9]{1,2})?$' THEN (p_event->>'price')::numeric ELSE NULL END,
+    CASE WHEN coalesce(p_event->>'price','') ~ '^[0-9]+([.][0-9]{1,2})? THEN (p_event->>'price')::numeric ELSE NULL END,
+    nullif(left(coalesce(p_event->>'session_id',''),80),''),
+    CASE WHEN coalesce(p_event->>'product_id','') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN (p_event->>'product_id')::uuid ELSE NULL END,
+    nullif(left(coalesce(p_event->>'utm_source',''),100),''),
+    nullif(left(coalesce(p_event->>'utm_medium',''),100),''),
+    nullif(left(coalesce(p_event->>'utm_campaign',''),100),''),
+    nullif(left(coalesce(p_event->>'utm_content',''),100),''),
+    nullif(left(coalesce(p_event->>'utm_term',''),100),'')
+  );
+  RETURN true;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.track_bundle_event(jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.track_bundle_event(jsonb) TO anon, authenticated;
+ THEN (p_event->>'price')::numeric ELSE NULL END,
     nullif(left(coalesce(p_event->>'session_id',''),80),''),
     CASE WHEN coalesce(p_event->>'product_id','') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN (p_event->>'product_id')::uuid ELSE NULL END,
     nullif(left(coalesce(p_event->>'utm_source',''),100),''),
