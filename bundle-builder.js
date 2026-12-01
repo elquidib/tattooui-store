@@ -154,7 +154,7 @@
         const share=cart.filter(x=>x.bundleGroupId===r.bundleGroupId).sort((a,b)=>a.id-b.id);
         const totalPrice=Number(r.bundlePrice||0);
         const regular=share.reduce((s,x)=>{const px=products.find(y=>y.id===x.id);return s+Number(px?.price||0)},0);
-        const itemShare=regular>0?Math.round(totalPrice*Number(p.price)/regular*100)/100:0;
+        const shareIndex=share.findIndex(x=>x.id===r.id);const itemShare=regular>0?(shareIndex===share.length-1?Math.round((totalPrice-share.slice(0,-1).reduce((sum,x)=>{const px=products.find(y=>y.id===x.id);return sum+Math.round(totalPrice*Number(px?.price||0)/regular*100)/100},0))*100)/100:Math.round(totalPrice*Number(p.price)/regular*100)/100):0;
         const lineReg=new RegExp('(<b id="checkout-line-'+p.id+'">)[^<]*(</b>)');
         html=html.replace(lineReg,'$1'+escapeHtml(money(itemShare))+'$2');
         const metaReg=new RegExp('(<div class="checkout-item-meta">)[^<]*(</div>)');
@@ -183,9 +183,11 @@
       try{return await originalSubmit(e)}finally{window.fetch=oldFetch}
     };
   }
+  function ensureBundlePathRoute(){if(location.pathname==="/bundle"&&!location.hash.startsWith("#/bundle")){const params=new URLSearchParams(location.search);location.hash="/bundle"+(params.toString()?"?"+params.toString():"");}}
   loadState();captureAttribution();
   window.addEventListener("pagehide",()=>{if(state.step==="select"&&state.selected.length&&!state.completedAt)trackOnce("bundle_abandoned",{offer_id:state.offerId,quantity:state.selected.length});});
   loadConfig().then(()=>{
+    ensureBundlePathRoute();
     if(state.offerId&&!offer(state.offerId)){state.offerId=null;state.selected=[];state.step="offers";saveState()}
     patchRender();patchCart();
     if(location.hash.startsWith("#/bundle"))renderBundle();
