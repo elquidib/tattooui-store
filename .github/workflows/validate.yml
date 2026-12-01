@@ -111,6 +111,7 @@ jobs:
           assert 'Enabled offers must have unique tattoo quantities.' in admin_bundle
           assert admin_bundle.count('document.getElementById("addBundleOffer").onclick=')==1, "Duplicate Add Offer handlers"
           assert admin_bundle.count('rows.querySelectorAll("[data-remove-offer]").forEach')==1, "Duplicate Remove Offer handlers"
+          assert 'const dismiss=()=>{overlay.remove();popupStorage().setItem("tattooui-bundle-popup-dismissed","1")}' in bundle
           assert 'bundle_system_config' in migration
           assert 'bundle_utm_campaign' in migration
           assert 'SECURITY INVOKER' in analytics
