@@ -68,6 +68,7 @@ Deno.serve(async (req) => {
       p_items: unknown[];
       p_idempotency_key: string;
       p_discount_code?: string | null;
+      bundle_attribution?: Record<string, string> | null;
     };
   };
 
@@ -145,6 +146,7 @@ Deno.serve(async (req) => {
     p_items: order.p_items,
     p_idempotency_key: order.p_idempotency_key,
     p_discount_code: order.p_discount_code ?? null,
+    ...(hasBuildBundle ? { p_attribution: order.bundle_attribution ?? null } : {}),
   });
 
   if (error) {
