@@ -191,7 +191,7 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.place_cod_order_with_bundle_builder(text,text,text,text,text,jsonb,text,text)
+REVOKE ALL ON FUNCTION public.place_cod_order_with_bundle_builder(text,text,text,text,text,jsonb,text,text,jsonb)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.place_cod_order_with_bundle_builder(text,text,text,text,text,jsonb,text,text)
   TO service_role;
