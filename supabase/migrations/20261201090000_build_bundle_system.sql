@@ -138,18 +138,24 @@ BEGIN
   IF v_bad_count<>v_quantity THEN
     RAISE EXCEPTION 'One or more selected tattoos are unavailable.';
   END IF;
-  IF v_price>=v_regular_total THEN
-    RAISE EXCEPTION 'This bundle price is not a valid discount.';
+  v_discount:=greatest(v_regular_total-v_price,0);
+  IF v_discount>0 THEN
+    v_temp_code:='BNDL'||upper(replace(gen_random_uuid()::text,'-',''));
+    INSERT INTO public.discounts(code,type,value,min_order_value,max_uses,used_count,starts_at,ends_at,active)
+    VALUES(v_temp_code,'fixed',v_discount,0,1,0,now()-interval '1 minute',now()+interval '5 minutes',true);
+  ELSE
+    v_temp_code:=NULL;
   END IF;
-  v_discount:=v_regular_total-v_price;
-  v_temp_code:='BNDL'||upper(replace(gen_random_uuid()::text,'-',''));
 
-  INSERT INTO public.discounts(code,type,value,min_order_value,max_uses,used_count,starts_at,ends_at,active)
-  VALUES(v_temp_code,'fixed',v_discount,0,1,0,now()-interval '1 minute',now()+interval '5 minutes',true);
-
-  SELECT * INTO v_result FROM public.place_cod_order(
-    p_customer_name,p_phone,p_city,p_address,p_notes,p_items,p_idempotency_key,v_temp_code
-  );
+  IF v_temp_code IS NULL THEN
+    SELECT * INTO v_result FROM public.place_cod_order(
+      p_customer_name,p_phone,p_city,p_address,p_notes,p_items,p_idempotency_key,NULL
+    );
+  ELSE
+    SELECT * INTO v_result FROM public.place_cod_order(
+      p_customer_name,p_phone,p_city,p_address,p_notes,p_items,p_idempotency_key,v_temp_code
+    );
+  END IF;
 
   -- Re-price bundle tattoo lines proportionally to the configured bundle price.
   WITH bundle_lines AS (
