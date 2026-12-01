@@ -84,7 +84,8 @@
       const current=offer(state.offerId);if(!current||state.selected.length!==Number(current.quantity))return;
       const groupId="bundle-"+Date.now().toString(36);
       const selected=products.filter(p=>state.selected.includes(p.dbId));
-      if(selected.some(p=>cart.some(x=>x.id===p.id))){toast("شي تاتو من اختيارك موجود فالسلة، حذفو قبل ما تكمل الباقة.");return}
+      if(selected.some(p=>cart.some(x=>!x.bundleGroupId&&x.id===p.id))){toast("شي تاتو من اختيارك موجود فالسلة، حذفو قبل ما تكمل الباقة.");return}
+      cart=cart.filter(x=>!x.bundleGroupId)
       selected.forEach(p=>{
         cart.push({id:p.id,qty:1,bundleOfferId:String(current.id),bundleGroupId:groupId,bundleQuantity:Number(current.quantity),bundlePrice:Number(current.price),bundleGiftEnabled:!!current.gift?.enabled,bundleGiftText:String(current.gift?.text||"هدية مجانية")});
       });
