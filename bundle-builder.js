@@ -32,7 +32,7 @@
     if(!allowed.includes(name))return;
     const attribution=captureAttribution();
     let sessionId="";try{sessionId=sessionStorage.getItem("tattooui-bundle-session")||((typeof crypto!=="undefined"&&crypto.randomUUID)?crypto.randomUUID():"bundle-"+Date.now());sessionStorage.setItem("tattooui-bundle-session",sessionId)}catch(_){}
-    const payload={event_name:name,offer_id:String(extra.offer_id||extra.offer||state.offerId||""),quantity:Number(extra.quantity||offer(state.offerId)?.quantity||0)||null,price:Number(extra.price||offer(state.offerId)?.price||0)||null,session_id:sessionId,product_id:extra.product_id||null,...attribution};
+    const payload={event_name:name,offer_id:String(extra.offer_id||extra.offer||state.offerId||""),quantity:Number(extra.quantity||offer(state.offerId)?.quantity||0)||null,price:Number(extra.price||offer(state.offerId)?.price||0)||null,session_id:sessionId,product_id:extra.product_id||null,selected_count:Number(extra.selected_count||0)||null,...attribution};
     try{const url=SUPABASE_URL+"/rest/v1/rpc/track_bundle_event";fetch(url,{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_event:payload}),keepalive:true}).catch(()=>{})}catch(_){}
     try{if(typeof window.fbq==="function")window.fbq("trackCustom",name,extra)}catch(_){}
   }
@@ -128,7 +128,7 @@
         if(popupTimer){clearTimeout(popupTimer);popupTimer=null;}
         const params=new URLSearchParams(hash.split("?")[1]||"");
         const quantity=params.get("offer");
-        if(quantity&&activeOffers().some(o=>String(o.id)===quantity||String(o.quantity)===quantity)){const chosen=activeOffers().find(o=>String(o.id)===quantity||String(o.quantity)===quantity);if(String(state.offerId)!==String(chosen.id)){state.offerId=chosen.id;state.selected=[];}state.selected=state.selected.slice(0,Number(chosen.quantity));state.step="select";saveState()}
+        if(quantity&&activeOffers().some(o=>String(o.id)===quantity||String(o.quantity)===quantity)){const chosen=activeOffers().find(o=>String(o.id)===quantity||String(o.quantity)===quantity);if(String(state.offerId)!==String(chosen.id)){state.offerId=chosen.id;state.selected=[];state.completedAt=null;state.upgradeDeclined=null;}state.selected=state.selected.slice(0,Number(chosen.quantity));state.step="select";saveState()}
         trackOnce("bundle_landing_view",{offer_id:state.offerId});
         if(state.step==="select"&&offer(state.offerId))trackOnce("bundle_offer_view",{offer_id:state.offerId,quantity:offer(state.offerId).quantity,price:offer(state.offerId).price});
         renderBundle();applyLanguage?.();return;
