@@ -52,13 +52,15 @@
     return offers.map((o,i)=>({...o,id:String(o.id||o.quantity||i),quantity:Math.max(1,Number(document.querySelector('[data-quantity="'+i+'"]').value||1)),price:Math.max(1,Number(document.querySelector('[data-price="'+i+'"]').value||1)),enabled:document.querySelector('[data-enabled="'+i+'"]').checked,name:document.querySelector('[data-name="'+i+'"]').value.trim(),description:document.querySelector('[data-description="'+i+'"]').value.trim(),badge:document.querySelector('[data-badge="'+i+'"]').value.trim(),popular:document.querySelector('[data-popular="'+i+'"]').checked,gift:{enabled:document.querySelector('[data-gift="'+i+'"]').checked,type:"surprise",text:document.querySelector('[data-gift-text="'+i+'"]').value.trim()||"هدية مفاجأة مجانية"}}));
   }
   document.getElementById("addBundleOffer").onclick=()=>{offers.push({id:"bundle-"+Date.now(),quantity:9,price:249,enabled:true,name:"9 تاتو",description:"اختار تصاميمك المفضلة",badge:"",popular:false,gift:{enabled:true,type:"surprise",text:"هدية مفاجأة مجانية"}});renderRows(offers)};
-  document.getElementById("addBundleOffer").onclick=()=>{offers.push({id:"bundle-"+Date.now(),quantity:9,price:249,enabled:true,name:"9 تاتو",description:"اختار تصاميمك المفضلة",badge:"",popular:false,gift:{enabled:true,type:"surprise",text:"هدية مفاجأة مجانية"}});renderRows(offers)};
   document.getElementById("saveBundleSystemConfig").onclick=async()=>{
     const btn=document.getElementById("saveBundleSystemConfig"),msg=document.getElementById("bundleSystemMessage");btn.disabled=true;btn.textContent="Saving…";
     try{
       const next=read();if(next.filter(o=>o.enabled).length===0)throw new Error("At least one offer must be enabled.");
-      if(next.some(o=>!o.name||!Number.isFinite(o.quantity)||o.quantity<1||o.quantity>20||!Number.isFinite(o.price)||o.price<=0))throw new Error("Check each enabled offer's name, quantity and price.");
-      if(next.filter(o=>o.popular).length>1)throw new Error("Only one offer can be marked Most Popular.");
+      if(next.some(o=>o.enabled&&(!o.name||!Number.isFinite(o.quantity)||o.quantity<1||o.quantity>20||!Number.isFinite(o.price)||o.price<=0)))throw new Error("Check enabled offers name, quantity and price.");
+      if(new Set(next.map(o=>String(o.id))).size!==next.length)throw new Error("Offer IDs must be unique.");
+      const activeQuantities=next.filter(o=>o.enabled).map(o=>Number(o.quantity));
+      if(new Set(activeQuantities).size!==activeQuantities.length)throw new Error("Enabled offers must have unique tattoo quantities.");
+      if(next.filter(o=>o.popular&&o.enabled).length>1)throw new Error("Only one enabled offer can be marked Most Popular.");
       const config={offers:next,popup:{enabled:document.getElementById("bundlePopupEnabled").checked,delay:Math.max(1000,Number(document.getElementById("bundlePopupDelay").value||7000)),frequency:document.getElementById("bundlePopupFrequency").value}};
       const {error}=await db.from("site_settings").update({bundle_system_config:config}).eq("id",true);if(error)throw error;
       offers=next;popup=config.popup;msg.textContent="Saved ✓";msg.className="success";
