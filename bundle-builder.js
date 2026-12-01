@@ -82,6 +82,7 @@
     document.querySelectorAll("[data-remove]").forEach(el=>el.onclick=()=>{const current=offer(state.offerId);state.selected=state.selected.filter(x=>x!==el.dataset.remove);saveState();track("bundle_item_removed",{offer_id:state.offerId,quantity:current?.quantity,price:current?.price,product_id:el.dataset.remove});render()});
     const cont=document.getElementById("bundleContinue");if(cont)cont.onclick=()=>{
       const current=offer(state.offerId);if(!current||state.selected.length!==Number(current.quantity))return;
+      if(cart.some(x=>x.bundleOffer)){toast("مايمكنش تجمع عرض 2+1 مع باقة Build Your Bundle. حذف عرض 2+1 أو كمّل به بوحدو.");return}
       const groupId="bundle-"+Date.now().toString(36);
       const selected=products.filter(p=>state.selected.includes(p.dbId));
       if(selected.some(p=>cart.some(x=>!x.bundleGroupId&&x.id===p.id))){toast("شي تاتو من اختيارك موجود فالسلة، حذفو قبل ما تكمل الباقة.");return}
