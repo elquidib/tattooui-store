@@ -175,9 +175,15 @@ BEGIN
 
   SELECT coalesce(s.shipping_fee,20) INTO v_shipping FROM public.site_settings s WHERE s.id=true;
   v_shipping:=greatest(coalesce(v_shipping,20),0);
-  IF (coalesce(v_result.subtotal,0)-coalesce(v_result.discount_amount,0))>=160 THEN v_shipping:=0; END IF;
-  UPDATE public.orders SET shipping=v_shipping,total=greatest(coalesce(subtotal,0)-coalesce(discount_amount,0),0)+v_shipping,updated_at=now() WHERE id=v_result.order_id;
-  SELECT o.id,o.order_number,o.subtotal,o.discount_amount,o.shipping,o.total INTO v_result FROM public.orders o WHERE id=v_result.order_id;
+  UPDATE public.orders o SET
+    subtotal=(SELECT coalesce(sum(oi.line_total),0) FROM public.order_items oi WHERE oi.order_id=o.id),
+    discount_amount=0,
+    updated_at=now()
+  WHERE o.id=v_result.order_id;
+  SELECT o.subtotal INTO v_result.subtotal FROM public.orders o WHERE o.id=v_result.order_id;
+  IF coalesce(v_result.subtotal,0)>=160 THEN v_shipping:=0; END IF;
+  UPDATE public.orders SET shipping=v_shipping,total=coalesce(subtotal,0)+v_shipping,updated_at=now() WHERE id=v_result.order_id;
+  SELECT o.id,o.order_number,o.subtotal,o.discount_amount,o.shipping,o.total INTO v_result FROM public.orders o WHERE o.id=v_result.order_id;
 
   IF v_gift_enabled THEN
     INSERT INTO public.order_items(order_id,product_id,product_name,unit_price,quantity,line_total,is_gift,promotion_code)
