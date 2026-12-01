@@ -10,7 +10,8 @@
   let config = { offers: DEFAULT_OFFERS, popup: { enabled: false, delay: 7000, frequency: "session" } };
   let state = { offerId: null, selected: [], step: "offers" };
   let baseRender = null;
-  let configLoaded = false;\n  let popupTimer = null;
+  let configLoaded = false;
+  let popupTimer = null;
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const money = value => Number(value || 0).toLocaleString("fr-MA") + " DH";
