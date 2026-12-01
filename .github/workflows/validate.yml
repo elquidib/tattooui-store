@@ -96,7 +96,8 @@ jobs:
           assert 'bundle_landing_view' in bundle
           assert 'bundle_selection_completed' in bundle
           assert 'const chosen=offer(el.dataset.offer)' in bundle, "Offer click must resolve selected offer before tracking"
-          assert 'quantity:current.quantity,price:current.price' not in bundle, "Undefined offer-click variable regression"
+          offer_click=bundle.split('document.querySelectorAll("[data-offer]")',1)[1].split('const change=',1)[0]
+          assert 'current.quantity' not in offer_click and 'current.price' not in offer_click, "Undefined offer-click variable regression"
           assert 'const availableIds=new Set' in bundle, "Continue must revalidate available selected products"
           assert 'state.selected.includes(String(p.dbId))' in bundle, "Product IDs must be normalized consistently"
           assert 'new Set(state.selected).size' in bundle, "Continue must enforce unique selected tattoos"
