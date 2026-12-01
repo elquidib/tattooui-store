@@ -240,6 +240,7 @@
       try{return await originalSubmit(e)}finally{window.fetch=oldFetch}
     };
   }
+  window.renderTattooouiBundle = renderBundle;
   function ensureBundlePathRoute(){if(location.pathname==="/bundle"&&!location.hash.startsWith("#/bundle")){const params=new URLSearchParams(location.search);location.hash="/bundle"+(params.toString()?"?"+params.toString():"");}}
   loadState();captureAttribution();
   window.addEventListener("pagehide",()=>{const current=offer(state.offerId);if(state.step==="select"&&state.selected.length&&!state.completedAt)trackOnce("bundle_abandoned",{offer_id:state.offerId,quantity:current?.quantity,price:current?.price,selected_count:state.selected.length});});
