@@ -197,7 +197,7 @@
         const shareIndex=group.findIndex(x=>x.id===row.id);
         const share=regular>0?(shareIndex===group.length-1?Math.round((Number(row.bundlePrice||0)-group.slice(0,-1).reduce((sum,x)=>{const product=products.find(y=>y.id===x.id);return sum+Math.round(Number(row.bundlePrice||0)*Number(product?.price||0)/regular*100)/100},0))*100)/100:Math.round(Number(row.bundlePrice||0)*Number(p.price)/regular*100)/100):0;
         const desc=el.querySelector("p");if(desc)desc.textContent="ضمن باقة "+row.bundleQuantity+" تاتو";
-        const price=el.querySelector("b");if(price)price.textContent=cartMoney(share);
+        const price=el.querySelector("b");if(price)price.textContent=cartMoney(share);const controls=el.querySelector(".mini-qty");if(controls)controls.outerHTML='<div class="mini-qty"><span class="mini-qty-count">ضمن الباقة · '+row.bundleQuantity+' تاتو</span><a href="#/bundle" style="font-size:11px;font-weight:800">تعديل</a></div>';
       });
       const subtotal=cartSubtotal();const sub=document.getElementById("cartSubtotal");if(sub)sub.textContent=cartMoney(subtotal);
       const shipping=document.getElementById("cart-shipping");if(shipping)shipping.outerHTML=deliveryMarkup(subtotal,"cart-shipping");
