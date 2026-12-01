@@ -245,6 +245,19 @@
   window.addEventListener("pagehide",()=>{const current=offer(state.offerId);if(state.step==="select"&&state.selected.length&&!state.completedAt)trackOnce("bundle_abandoned",{offer_id:state.offerId,quantity:current?.quantity,price:current?.price,selected_count:state.selected.length});});
   loadConfig().then(()=>{
     ensureBundlePathRoute();
+    // Campaign deep links: #/bundle?offer=5 should open the chosen offer's tattoo selector.
+    const routeParams = new URLSearchParams(location.hash.split("?")[1] || location.search || "");
+    const campaignOffer = routeParams.get("offer");
+    if (campaignOffer && offer(campaignOffer)) {
+      state.offerId = String(offer(campaignOffer).id);
+      state.step = "select";
+      state.selected = [];
+      state.query = "";
+      state.category = "all";
+      state.completedAt = null;
+      state.upgradeDeclined = null;
+      saveState();
+    }
     if(state.offerId&&!offer(state.offerId)){state.offerId=null;state.selected=[];state.step="offers";saveState()}
     patchRender();patchCart();
     if(location.hash.startsWith("#/bundle"))renderBundle();
