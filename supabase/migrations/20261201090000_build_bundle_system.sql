@@ -80,6 +80,9 @@ BEGIN
   IF coalesce(trim(p_discount_code),'')<>'' THEN
     RAISE EXCEPTION 'Bundle offers cannot be combined with another discount code.';
   END IF;
+  IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_items) x WHERE coalesce(x->>'bundle_offer','false')='true') THEN
+    RAISE EXCEPTION 'Build Your Bundle cannot be combined with the legacy 2 + 1 offer.';
+  END IF;
   IF EXISTS(
     SELECT 1 FROM jsonb_array_elements(p_items) x
     WHERE coalesce(x->>'bundle_group_id','')<>'' AND
