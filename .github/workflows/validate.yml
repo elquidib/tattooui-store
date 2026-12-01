@@ -98,6 +98,7 @@ jobs:
           assert 'const chosen=offer(el.dataset.offer)' in bundle, "Offer click must resolve selected offer before tracking"
           assert 'quantity:current.quantity,price:current.price' not in bundle, "Undefined offer-click variable regression"
           assert 'const availableIds=new Set' in bundle, "Continue must revalidate available selected products"
+          assert 'state.selected.includes(String(p.dbId))' in bundle, "Product IDs must be normalized consistently"
           assert 'new Set(state.selected).size' in bundle, "Continue must enforce unique selected tattoos"
           assert 'popupStorage()' in bundle, "Popup dismissal must respect configured frequency"
           assert 'state.completedAt=null' in bundle, "Starting/upgrading bundles must reset completion state"
