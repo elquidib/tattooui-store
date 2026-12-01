@@ -85,7 +85,7 @@
       location.hash="/checkout";window.scrollTo(0,0);
     };
   }
-  function renderBundle(){app.innerHTML=page();bind();}
+  function renderBundle(){const host=document.getElementById("app");if(host)host.innerHTML=page();bind();}
   function appEl(){return document.getElementById("app")}
   function routeBundle(){const path=location.hash.replace(/^#/, "").split("?")[0];return path==="/bundle"}
   function patchRender(){
@@ -96,7 +96,7 @@
       if(hash.startsWith("#/bundle")){
         const params=new URLSearchParams(hash.split("?")[1]||"");
         const quantity=params.get("offer");
-        if(quantity&&activeOffers().some(o=>String(o.quantity)===quantity)){state.offerId=activeOffers().find(o=>String(o.quantity)===quantity).id;state.step="select"}
+        if(quantity&&activeOffers().some(o=>String(o.quantity)===quantity)){const chosen=activeOffers().find(o=>String(o.quantity)===quantity);if(String(state.offerId)!==String(chosen.id)){state.offerId=chosen.id;state.selected=[];}state.selected=state.selected.slice(0,Number(chosen.quantity));state.step="select";saveState()}
         renderBundle();applyLanguage?.();return;
       }
       baseRender();
