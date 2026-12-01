@@ -86,8 +86,8 @@ jobs:
           fixes=Path("supabase/migrations/20261201100000_build_bundle_system_fixes.sql").read_text()
           edge=Path("supabase/functions/place-cod-order/index.ts").read_text()
           required=[
-            '/bundle-builder.js',
-            'bundle_group_id:r.bundleGroupId',
+            '/bundle-builder.js',\n            'window.renderTattooouiBundle = renderBundle',
+            'bundle_group_id:r.bundleGroupId',\n            'path.startsWith("/bundle")',\n            'bundle-builder.js?v=20261201-bundle-builder-v2-routefix',
           ]
           for item in required:
             assert item in storefront, f"Missing bundle integration: {item}"
