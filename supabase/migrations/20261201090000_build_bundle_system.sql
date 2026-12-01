@@ -1,4 +1,11 @@
 -- Build Your Bundle: additive configuration + server-authoritative order validation.
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS bundle_utm_source text,
+  ADD COLUMN IF NOT EXISTS bundle_utm_medium text,
+  ADD COLUMN IF NOT EXISTS bundle_utm_campaign text,
+  ADD COLUMN IF NOT EXISTS bundle_utm_content text,
+  ADD COLUMN IF NOT EXISTS bundle_utm_term text;
+
 ALTER TABLE public.site_settings
   ADD COLUMN IF NOT EXISTS bundle_system_config jsonb NOT NULL DEFAULT
   '{"offers":[{"id":"3","quantity":3,"price":139,"enabled":true,"name":"3 تاتو","description":"اختار 3 تصاميم على ذوقك","badge":"","popular":false,"gift":{"enabled":true,"type":"surprise","text":"هدية مفاجأة مجانية"}},{"id":"5","quantity":5,"price":159,"enabled":true,"name":"5 تاتو","description":"اختار 5 تصاميم على ذوقك","badge":"الأكثر طلباً · أفضل قيمة","popular":true,"gift":{"enabled":true,"type":"surprise","text":"هدية مفاجأة مجانية"}},{"id":"7","quantity":7,"price":199,"enabled":true,"name":"7 تاتو","description":"اختار 7 تصاميم على ذوقك","badge":"","popular":false,"gift":{"enabled":true,"type":"surprise","text":"هدية مفاجأة مجانية"}}],"popup":{"enabled":false,"delay":7000,"frequency":"session"}}'::jsonb;
@@ -13,7 +20,8 @@ CREATE OR REPLACE FUNCTION public.place_cod_order_with_bundle_builder(
   p_notes text,
   p_items jsonb,
   p_idempotency_key text,
-  p_discount_code text
+  p_discount_code text,
+  p_attribution jsonb
 )
 RETURNS TABLE(order_id uuid, order_number bigint, subtotal numeric, discount_amount numeric, shipping numeric, total numeric)
 LANGUAGE plpgsql
@@ -170,7 +178,13 @@ BEGIN
   SET unit_price=s.line_price,line_total=s.line_price,promotion_code='BUILD_BUNDLE'
   FROM shares s WHERE oi.id=s.id;
 
-  UPDATE public.orders SET discount_code='BUILD_BUNDLE',updated_at=now()
+  UPDATE public.orders SET discount_code='BUILD_BUNDLE',
+    bundle_utm_source=nullif(left(coalesce(p_attribution->>'utm_source',''),100),''),
+    bundle_utm_medium=nullif(left(coalesce(p_attribution->>'utm_medium',''),100),''),
+    bundle_utm_campaign=nullif(left(coalesce(p_attribution->>'utm_campaign',''),100),''),
+    bundle_utm_content=nullif(left(coalesce(p_attribution->>'utm_content',''),100),''),
+    bundle_utm_term=nullif(left(coalesce(p_attribution->>'utm_term',''),100),''),
+    updated_at=now()
   WHERE id=v_result.order_id;
 
   SELECT coalesce(s.shipping_fee,20) INTO v_shipping FROM public.site_settings s WHERE s.id=true;
@@ -199,5 +213,5 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.place_cod_order_with_bundle_builder(text,text,text,text,text,jsonb,text,text,jsonb)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.place_cod_order_with_bundle_builder(text,text,text,text,text,jsonb,text,text)
+GRANT EXECUTE ON FUNCTION public.place_cod_order_with_bundle_builder(text,text,text,text,text,jsonb,text,text,jsonb)
   TO service_role;
