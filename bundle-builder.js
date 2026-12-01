@@ -106,7 +106,9 @@
         const params=new URLSearchParams(hash.split("?")[1]||"");
         const quantity=params.get("offer");
         if(quantity&&activeOffers().some(o=>String(o.quantity)===quantity)){const chosen=activeOffers().find(o=>String(o.quantity)===quantity);if(String(state.offerId)!==String(chosen.id)){state.offerId=chosen.id;state.selected=[];}state.selected=state.selected.slice(0,Number(chosen.quantity));state.step="select";saveState()}
-        trackOnce("bundle_landing_view",{offer_id:state.offerId});\n        if(state.step==="select"&&offer(state.offerId))trackOnce("bundle_offer_view",{offer_id:state.offerId,quantity:offer(state.offerId).quantity,price:offer(state.offerId).price});\n        renderBundle();applyLanguage?.();return;
+        trackOnce("bundle_landing_view",{offer_id:state.offerId});
+        if(state.step==="select"&&offer(state.offerId))trackOnce("bundle_offer_view",{offer_id:state.offerId,quantity:offer(state.offerId).quantity,price:offer(state.offerId).price});
+        renderBundle();applyLanguage?.();return;
       }
       baseRender();
       if(hash==="#/"||hash==="#"){
