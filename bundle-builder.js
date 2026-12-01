@@ -26,7 +26,15 @@
     if(Object.keys(found).length)try{localStorage.setItem(ATTR_KEY,JSON.stringify(found))}catch(_){}
     try{return JSON.parse(localStorage.getItem(ATTR_KEY)||"{}")}catch(_){return{}}
   }
-  function track(name, extra={}){\n    const allowed=["bundle_landing_view","bundle_offer_view","bundle_offer_selected","bundle_selection_started","bundle_item_selected","bundle_item_removed","bundle_selection_completed","bundle_upgrade_viewed","bundle_upgrade_accepted","bundle_upgrade_declined","bundle_checkout_started","bundle_checkout_completed","bundle_order_confirmed","bundle_abandoned"];\n    if(!allowed.includes(name))return;\n    const attribution=captureAttribution();\n    let sessionId="";try{sessionId=sessionStorage.getItem("tattooui-bundle-session")||((typeof crypto!=="undefined"&&crypto.randomUUID)?crypto.randomUUID():"bundle-"+Date.now());sessionStorage.setItem("tattooui-bundle-session",sessionId)}catch(_){}\n    const payload={event_name:name,offer_id:String(extra.offer_id||extra.offer||state.offerId||""),quantity:Number(extra.quantity||offer(state.offerId)?.quantity||0)||null,price:Number(extra.price||offer(state.offerId)?.price||0)||null,session_id:sessionId,product_id:extra.product_id||null,...attribution};\n    try{const url=SUPABASE_URL+"/rest/v1/rpc/track_bundle_event";fetch(url,{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_event:payload}),keepalive:true}).catch(()=>{})}catch(_){}\n    try{if(typeof window.fbq==="function")window.fbq("trackCustom",name,extra)}catch(_){}\n  }
+  function track(name, extra={}){
+    const allowed=["bundle_landing_view","bundle_offer_view","bundle_offer_selected","bundle_selection_started","bundle_item_selected","bundle_item_removed","bundle_selection_completed","bundle_upgrade_viewed","bundle_upgrade_accepted","bundle_upgrade_declined","bundle_checkout_started","bundle_checkout_completed","bundle_order_confirmed","bundle_abandoned"];
+    if(!allowed.includes(name))return;
+    const attribution=captureAttribution();
+    let sessionId="";try{sessionId=sessionStorage.getItem("tattooui-bundle-session")||((typeof crypto!=="undefined"&&crypto.randomUUID)?crypto.randomUUID():"bundle-"+Date.now());sessionStorage.setItem("tattooui-bundle-session",sessionId)}catch(_){}
+    const payload={event_name:name,offer_id:String(extra.offer_id||extra.offer||state.offerId||""),quantity:Number(extra.quantity||offer(state.offerId)?.quantity||0)||null,price:Number(extra.price||offer(state.offerId)?.price||0)||null,session_id:sessionId,product_id:extra.product_id||null,...attribution};
+    try{const url=SUPABASE_URL+"/rest/v1/rpc/track_bundle_event";fetch(url,{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_event:payload}),keepalive:true}).catch(()=>{})}catch(_){}
+    try{if(typeof window.fbq==="function")window.fbq("trackCustom",name,extra)}catch(_){}
+  }
   async function loadConfig(){
     if(configLoaded)return;
     configLoaded=true;
