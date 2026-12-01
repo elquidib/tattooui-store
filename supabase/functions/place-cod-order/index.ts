@@ -134,7 +134,9 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const hasBuildBundle = Array.isArray(order.p_items) && order.p_items.some((item: any) => item?.bundle_group_id && item?.bundle_offer_id);\n  const rpcName = hasBuildBundle ? "place_cod_order_with_bundle_builder" : "place_cod_order_with_bundle";\n  const { data, error } = await supabase.rpc(rpcName, {
+  const hasBuildBundle = Array.isArray(order.p_items) && order.p_items.some((item: any) => item?.bundle_group_id && item?.bundle_offer_id);
+  const rpcName = hasBuildBundle ? "place_cod_order_with_bundle_builder" : "place_cod_order_with_bundle";
+  const { data, error } = await supabase.rpc(rpcName, {
     p_customer_name: order.p_customer_name,
     p_phone: order.p_phone,
     p_city: order.p_city,
