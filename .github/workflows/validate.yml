@@ -95,6 +95,23 @@ jobs:
           assert '/admin/bundle-builder.js' in admin
           assert 'bundle_landing_view' in bundle
           assert 'bundle_selection_completed' in bundle
+          assert 'const chosen=offer(el.dataset.offer)' in bundle, "Offer click must resolve selected offer before tracking"
+          offer_click=bundle.split('document.querySelectorAll("[data-offer]")',1)[1].split('const change=',1)[0]
+          assert 'current.quantity' not in offer_click and 'current.price' not in offer_click, "Undefined offer-click variable regression"
+          assert 'const availableIds=new Set' in bundle, "Continue must revalidate available selected products"
+          assert 'state.selected.includes(String(p.dbId))' in bundle, "Product IDs must be normalized consistently"
+          assert 'new Set(state.selected).size' in bundle, "Continue must enforce unique selected tattoos"
+          assert 'popupStorage()' in bundle, "Popup dismissal must respect configured frequency"
+          assert 'state.completedAt=null' in bundle, "Starting/upgrading bundles must reset completion state"
+          assert 'selected_count:state.selected.length' in bundle, "Bundle analytics must report selected count separately"
+          assert 'selected_count:Number(extra.selected_count||0)||null' in bundle, "Analytics payload must include selected_count"
+          assert 'state.completedAt=null;state.upgradeDeclined=null' in bundle, "Direct offer link must reset stale completion state"
+          assert 'String(p.dbId)===String(item.product_id)' in bundle, "Checkout bundle metadata must map product IDs robustly"
+          admin_bundle=Path("admin/bundle-builder.js").read_text()
+          assert 'Enabled offers must have unique tattoo quantities.' in admin_bundle
+          assert admin_bundle.count('document.getElementById("addBundleOffer").onclick=')==1, "Duplicate Add Offer handlers"
+          assert admin_bundle.count('rows.querySelectorAll("[data-remove-offer]").forEach')==1, "Duplicate Remove Offer handlers"
+          assert 'const dismiss=()=>{overlay.remove();popupStorage().setItem("tattooui-bundle-popup-dismissed","1")}' in bundle
           assert 'bundle_system_config' in migration
           assert 'bundle_utm_campaign' in migration
           assert 'SECURITY INVOKER' in analytics
