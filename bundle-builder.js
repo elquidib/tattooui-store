@@ -143,7 +143,7 @@
     const originalSubtotal=cartSubtotal;
     cartSubtotal=function(){
       const groups=new Map();let total=0;
-      cart.forEach(row=>{if(row.bundleGroupId){const key=row.bundleGroupId;if(!groups.has(key))groups.set(key,{price:Number(row.bundlePrice||0)});}else{const p=products.find(x=>x.id===row.id);if(p)total+=Number(p.price)*Number(row.qty||0)}});
+      cart.forEach(row=>{if(row.bundleGroupId){const key=row.bundleGroupId;if(!groups.has(key))groups.set(key,{price:Number(row.bundlePrice||0)});}else if(row.bundleOffer){total+=Number(siteSettings.bundle_offer_price||99);}else{const p=products.find(x=>x.id===row.id);if(p)total+=Number(p.price)*Number(row.qty||0)}});
       for(const group of groups.values())total+=group.price;return total;
     };
     const originalCheckout=checkoutView;
@@ -161,6 +161,25 @@
         const idStart=html.indexOf('id="checkout-item-'+p.id+'"');if(idStart>=0){const metaStart=html.indexOf('<div class="checkout-item-meta">',idStart);const metaEnd=html.indexOf('</div>',metaStart);if(metaStart>=0&&metaEnd>metaStart)html=html.slice(0,metaStart)+'<div class="checkout-item-meta" style="color:#16814b;font-weight:800">ضمن باقة '+r.bundleQuantity+' تاتو'+html.slice(metaEnd+6);}
       });
       return html;
+    };
+    const originalRenderCart=renderCart;
+    renderCart=function(){
+      originalRenderCart();
+      const box=document.getElementById("cartItems");if(!box)return;
+      const rows=[...cart];
+      rows.forEach((row,index)=>{
+        if(!row.bundleGroupId)return;
+        const p=products.find(x=>x.id===row.id),el=box.children[index];if(!p||!el)return;
+        const group=rows.filter(x=>x.bundleGroupId===row.bundleGroupId).sort((a,b)=>a.id-b.id);
+        const regular=group.reduce((sum,x)=>{const product=products.find(y=>y.id===x.id);return sum+Number(product?.price||0)},0);
+        const shareIndex=group.findIndex(x=>x.id===row.id);
+        const share=regular>0?(shareIndex===group.length-1?Math.round((Number(row.bundlePrice||0)-group.slice(0,-1).reduce((sum,x)=>{const product=products.find(y=>y.id===x.id);return sum+Math.round(Number(row.bundlePrice||0)*Number(product?.price||0)/regular*100)/100},0))*100)/100:Math.round(Number(row.bundlePrice||0)*Number(p.price)/regular*100)/100):0;
+        const desc=el.querySelector("p");if(desc)desc.textContent="ضمن باقة "+row.bundleQuantity+" تاتو";
+        const price=el.querySelector("b");if(price)price.textContent=cartMoney(share);
+      });
+      const subtotal=cartSubtotal();const sub=document.getElementById("cartSubtotal");if(sub)sub.textContent=cartMoney(subtotal);
+      const shipping=document.getElementById("cart-shipping");if(shipping)shipping.outerHTML=deliveryMarkup(subtotal,"cart-shipping");
+      const nudge=document.getElementById("cartFreeDeliveryNudge");if(nudge)nudge.innerHTML=freeDeliveryNudgeMarkup(subtotal,"cart-free-delivery-progress");
     };
     const originalSubmit=submitOrder;
     submitOrder=async function(e){
