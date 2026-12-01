@@ -181,7 +181,7 @@
       const groups=[...new Map(cart.filter(r=>r.bundleGroupId).map(r=>[r.bundleGroupId,r])).values()];
       const giftRows=groups.filter(g=>g.bundleGiftEnabled).map(g=>'<div class="order-line"><span>🎁 '+escapeHtml(g.bundleGiftText||"هدية مجانية")+'</span><b>مجاني</b></div>').join("");
       const subtotalPos=html.indexOf('id="checkout-subtotal"');
-      if(subtotalPos>=0){const rowStart=html.lastIndexOf('<div class="order-line">',subtotalPos);if(rowStart>=0)html=html.slice(0,rowStart)+giftRows+'<div style="text-align:center;margin:10px 0"><a href="#/bundle" style="display:inline-block;padding:10px 14px;border:1px solid #ddd;border-radius:10px;text-decoration:none;color:#111;font-weight:800">تعديل الباقة ديالي</a></div>'+html.slice(rowStart);}
+      if(groups.length&&subtotalPos>=0){const rowStart=html.lastIndexOf('<div class="order-line">',subtotalPos);if(rowStart>=0)html=html.slice(0,rowStart)+giftRows+'<div style="text-align:center;margin:10px 0"><a href="#/bundle" style="display:inline-block;padding:10px 14px;border:1px solid #ddd;border-radius:10px;text-decoration:none;color:#111;font-weight:800">تعديل الباقة ديالي</a></div>'+html.slice(rowStart);}
       return html;
     };
     const originalRenderCart=renderCart;
