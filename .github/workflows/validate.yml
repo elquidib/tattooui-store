@@ -83,6 +83,7 @@ jobs:
           bundle=Path("bundle-builder.js").read_text()
           migration=Path("supabase/migrations/20261201090000_build_bundle_system.sql").read_text()
           analytics=Path("supabase/migrations/20261201091000_bundle_analytics.sql").read_text()
+          fixes=Path("supabase/migrations/20261201100000_build_bundle_system_fixes.sql").read_text()
           edge=Path("supabase/functions/place-cod-order/index.ts").read_text()
           required=[
             '/bundle-builder.js',
@@ -98,6 +99,8 @@ jobs:
           assert 'bundle_utm_campaign' in migration
           assert 'SECURITY INVOKER' in analytics
           assert 'bundle_events_public_insert' in analytics
+          assert 'v_discount:=greatest(v_regular_total-v_price,0)' in fixes
+          assert 'Build Your Bundle cannot be combined' in fixes
           assert Path('_redirects').read_text().startswith('/bundle /index.html 200')
           print("Bundle-system smoke checks passed")
           PY
