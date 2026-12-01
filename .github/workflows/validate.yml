@@ -26,7 +26,7 @@ jobs:
           assert inline, "Storefront inline script not found"
           Path("/tmp/storefront.js").write_text(inline[-1])
           PY
-          node --check /tmp/storefront.js
+          node --check /tmp/storefront.js\n          node --check bundle-builder.js
 
       - name: Extract and syntax-check admin JavaScript
         run: |
@@ -39,7 +39,7 @@ jobs:
           assert inline, "Admin inline script not found"
           Path("/tmp/admin.js").write_text(inline[-1])
           PY
-          node --check /tmp/admin.js
+          node --check /tmp/admin.js\n          node --check admin/bundle-builder.js
 
       - name: Run admin smoke assertions
         run: |
@@ -54,7 +54,7 @@ jobs:
             "function selectVisibleOrdersForPrint()",
             "orderPrintFilter",
             ".is('printed_at',null)",
-            "await window.opener.confirmPrintedOrders",
+            "function markSelectedOrdersPrinted()",
             "async function loadCustomers()",
             "async function loadReviews()",
             "async function loadDiscounts()",
@@ -70,6 +70,33 @@ jobs:
             assert item in html, f"Missing admin requirement: {item}"
           assert "p.dbId" not in html, "Stale product identifier binding remains in admin"
           print("Admin smoke checks passed")
+          PY
+
+      - name: Run bundle-system smoke assertions
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          storefront=Path("index.html").read_text()
+          admin=Path("admin/index.html").read_text()
+          bundle=Path("bundle-builder.js").read_text()
+          migration=Path("supabase/migrations/20261201090000_build_bundle_system.sql").read_text()
+          analytics=Path("supabase/migrations/20261201091000_bundle_analytics.sql").read_text()
+          required=[
+            '/bundle-builder.js',
+            'bundle_group_id:r.bundleGroupId',
+            'place_cod_order_with_bundle_builder',
+          ]
+          for item in required:
+            assert item in storefront, f"Missing bundle integration: {item}"
+          assert '/admin/bundle-builder.js' in admin
+          assert 'bundle_landing_view' in bundle
+          assert 'bundle_selection_completed' in bundle
+          assert 'bundle_system_config' in migration
+          assert 'bundle_utm_campaign' in migration
+          assert 'SECURITY INVOKER' in analytics
+          assert 'bundle_events_public_insert' in analytics
+          assert Path('_redirects').read_text().startswith('/bundle /index.html 200')
+          print("Bundle-system smoke checks passed")
           PY
 
       - name: Run storefront smoke assertions
