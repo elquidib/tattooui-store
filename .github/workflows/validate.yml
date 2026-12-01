@@ -103,6 +103,9 @@ jobs:
           assert 'popupStorage()' in bundle, "Popup dismissal must respect configured frequency"
           assert 'state.completedAt=null' in bundle, "Starting/upgrading bundles must reset completion state"
           assert 'selected_count:state.selected.length' in bundle, "Bundle analytics must report selected count separately"
+          assert 'selected_count:Number(extra.selected_count||0)||null' in bundle, "Analytics payload must include selected_count"
+          assert 'state.completedAt=null;state.upgradeDeclined=null' in bundle, "Direct offer link must reset stale completion state"
+          assert 'String(p.dbId)===String(item.product_id)' in bundle, "Checkout bundle metadata must map product IDs robustly"
           admin_bundle=Path("admin/bundle-builder.js").read_text()
           assert 'Enabled offers must have unique tattoo quantities.' in admin_bundle
           assert admin_bundle.count('document.getElementById("addBundleOffer").onclick=')==1, "Duplicate Add Offer handlers"
