@@ -10,7 +10,7 @@
   let config = { offers: DEFAULT_OFFERS, popup: { enabled: false, delay: 7000, frequency: "session" } };
   let state = { offerId: null, selected: [], step: "offers" };
   let baseRender = null;
-  let configLoaded = false;
+  let configLoaded = false;\n  let popupTimer = null;
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const money = value => Number(value || 0).toLocaleString("fr-MA") + " DH";
@@ -122,7 +122,7 @@
       const overlay=document.createElement("div");overlay.id="bundlePopup";overlay.dir="rtl";overlay.style.cssText="position:fixed;inset:0;z-index:120;background:#0007;display:grid;place-items:center;padding:18px";
       overlay.innerHTML='<div style="max-width:420px;width:100%;background:white;border-radius:20px;padding:24px;position:relative;text-align:center"><button id="bundlePopupClose" style="position:absolute;top:10px;left:10px;background:#eee;border:0;border-radius:50%;width:36px;height:36px">×</button><div style="font-size:28px">🎁</div><h2>عرض خاص من Tattooui</h2><p>اختار الباقة ديالك، واختار التاتو اللي عجبوك، واستافد من هدية مجانية</p><a href="#/bundle" style="display:inline-block;background:#111;color:#fff;padding:14px 20px;border-radius:12px;text-decoration:none;font-weight:900">بني الباقة ديالك</a></div>';
       document.body.appendChild(overlay);
-      overlay.querySelector("#bundlePopupClose").onclick=()=>{overlay.remove();sessionStorage.setItem("tattooui-bundle-popup-dismissed","1")};
+      overlay.querySelector("#bundlePopupClose").onclick=()=>{overlay.remove();sessionStorage.setItem("tattooui-bundle-popup-dismissed","1")};\n      overlay.querySelector("a[href=\"#/bundle\"]").onclick=()=>sessionStorage.setItem("tattooui-bundle-popup-dismissed","1");
       overlay.onclick=e=>{if(e.target===overlay){overlay.remove();sessionStorage.setItem("tattooui-bundle-popup-dismissed","1")}};
     },Math.max(1000,Number(config.popup.delay||7000)));
   }
