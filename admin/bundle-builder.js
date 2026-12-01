@@ -14,10 +14,10 @@
     msg.textContent="Loading analytics…";
     try{
       const since=new Date(Date.now()-30*86400000).toISOString();
-      const {data,error}=await db.from("bundle_events").select("event_name,offer_id,quantity,price,session_id,campaign_source,campaign_medium,campaign_name,created_at").gte("created_at",since).order("created_at",{ascending:false}).limit(5000);
+      const {data,error}=await db.from("bundle_events").select("event_name,offer_id,quantity,price,session_id,product_id,campaign_source,campaign_medium,campaign_name,created_at").gte("created_at",since).order("created_at",{ascending:false}).limit(5000);
       if(error)throw error;
       const rows=data||[],count=name=>rows.filter(r=>r.event_name===name).length;
-      const metrics=[["Landing visits",count("bundle_landing_view")],["Offer selections",count("bundle_offer_selected")],["Completed selections",count("bundle_selection_completed")],["Checkout starts",count("bundle_checkout_started")],["Confirmed orders",count("bundle_order_confirmed")],["Checkout conversion",count("bundle_order_confirmed")+"/"+Math.max(count("bundle_checkout_started"),1)]];
+      const revenue=rows.filter(r=>r.event_name==="bundle_order_confirmed").reduce((sum,r)=>sum+Number(r.price||0),0);const metrics=[["Landing visits",count("bundle_landing_view")],["Offer selections",count("bundle_offer_selected")],["Completed selections",count("bundle_selection_completed")],["Checkout starts",count("bundle_checkout_started")],["Confirmed orders",count("bundle_order_confirmed")],["Bundle revenue",num(revenue)+" DH"],["Checkout conversion",count("bundle_order_confirmed")+"/"+Math.max(count("bundle_checkout_started"),1)]];
       host.innerHTML=metrics.map(([label,value])=>'<div style="background:#faf9f6;border:1px solid #e5e1d9;border-radius:12px;padding:12px"><small style="display:block;color:#777">'+label+'</small><b style="font-size:20px">'+value+'</b></div>').join("");
       const offerMap={};rows.forEach(r=>{const key=r.offer_id||"unknown";offerMap[key]=offerMap[key]||{};offerMap[key][r.event_name]=(offerMap[key][r.event_name]||0)+1});
       const sourceMap={};rows.forEach(r=>{const key=(r.campaign_source||"direct")+"/"+(r.campaign_medium||"");sourceMap[key]=(sourceMap[key]||0)+1});
