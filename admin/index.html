@@ -546,7 +546,7 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&l
 async function logout(){await db.auth.signOut();location.reload()}
 start();
 </script>
-<script src="/admin/bundle-offer.js" defer></script>
+<script src="/admin/bundle-offer.js" defer></script>\n<script src="/admin/bundle-builder.js?v=20261201-v1" defer></script>
 
 </body>
 </html>
