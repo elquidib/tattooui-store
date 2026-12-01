@@ -154,9 +154,11 @@
   function patchCart(){
     const originalSubtotal=cartSubtotal;
     cartSubtotal=function(){
-      const groups=new Map();let total=0;
-      cart.forEach(row=>{if(row.bundleGroupId){const key=row.bundleGroupId;if(!groups.has(key))groups.set(key,{price:Number(row.bundlePrice||0)});}else if(row.bundleOffer){total+=Number(siteSettings.bundle_offer_price||99);}else{const p=products.find(x=>x.id===row.id);if(p)total+=Number(p.price)*Number(row.qty||0)}});
-      for(const group of groups.values())total+=group.price;return total;
+      const groups=new Map();
+      cart.forEach(row=>{if(row.bundleGroupId&&!groups.has(row.bundleGroupId))groups.set(row.bundleGroupId,{rows:cart.filter(x=>x.bundleGroupId===row.bundleGroupId),price:Number(row.bundlePrice||0)});});
+      let total=Number(originalSubtotal()||0);
+      for(const group of groups.values()){const regular=group.rows.reduce((sum,row)=>{const p=products.find(x=>x.id===row.id);return sum+Number(p?.price||0)*Number(row.qty||0)},0);total+=group.price-regular;}
+      return Math.max(0,total);
     };
     const originalCheckout=checkoutView;
     checkoutView=function(){
