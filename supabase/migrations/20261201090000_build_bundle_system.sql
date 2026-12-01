@@ -37,6 +37,7 @@ DECLARE
   v_discount numeric;
   v_temp_code text;
   v_bad_count integer;
+  v_shipping numeric;
 BEGIN
   SELECT o.id,o.order_number,o.subtotal,o.discount_amount,o.shipping,o.total
   INTO v_existing
@@ -171,6 +172,12 @@ BEGIN
 
   UPDATE public.orders SET discount_code='BUILD_BUNDLE',updated_at=now()
   WHERE id=v_result.order_id;
+
+  SELECT coalesce(s.shipping_fee,20) INTO v_shipping FROM public.site_settings s WHERE s.id=true;
+  v_shipping:=greatest(coalesce(v_shipping,20),0);
+  IF (coalesce(v_result.subtotal,0)-coalesce(v_result.discount_amount,0))>=160 THEN v_shipping:=0; END IF;
+  UPDATE public.orders SET shipping=v_shipping,total=greatest(coalesce(subtotal,0)-coalesce(discount_amount,0),0)+v_shipping,updated_at=now() WHERE id=v_result.order_id;
+  SELECT o.id,o.order_number,o.subtotal,o.discount_amount,o.shipping,o.total INTO v_result FROM public.orders o WHERE id=v_result.order_id;
 
   IF v_gift_enabled THEN
     INSERT INTO public.order_items(order_id,product_id,product_name,unit_price,quantity,line_total,is_gift,promotion_code)
