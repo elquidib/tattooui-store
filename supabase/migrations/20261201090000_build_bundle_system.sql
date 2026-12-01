@@ -96,9 +96,9 @@ BEGIN
 
   SELECT s.bundle_system_config INTO v_config
   FROM public.site_settings s WHERE s.id=true FOR SHARE;
-  SELECT o INTO v_offer
-  FROM jsonb_array_elements(coalesce(v_config->'offers','[]'::jsonb)) o
-  WHERE o->>'id'=v_offer_id AND coalesce((o->>'enabled')::boolean,false)
+  SELECT value INTO v_offer
+  FROM jsonb_array_elements(coalesce(v_config->'offers','[]'::jsonb)) AS offers(value)
+  WHERE value->>'id'=v_offer_id AND coalesce((value->>'enabled')::boolean,false)
   LIMIT 1;
   IF v_offer IS NULL THEN RAISE EXCEPTION 'This bundle offer is unavailable.'; END IF;
 
