@@ -7,7 +7,7 @@
     {id:"7",quantity:7,price:199,enabled:true,name:"7 تاتو",description:"اختار 7 تصاميم على ذوقك",badge:"",popular:false,gift:{enabled:true,type:"surprise",text:"هدية مفاجأة مجانية"}}
   ];
   const card=document.createElement("section");card.className="card";card.id="bundleSystemAdminCard";card.style.margin="14px 0";
-  card.innerHTML='<h2>Build Your Bundle — عروض الباقات</h2><p class="muted">Manage the new multi-design bundle offers. This is separate from the existing Buy 2 Get 1 offer.</p><div id="bundleSystemOfferRows"></div><div class="card" style="background:#faf9f6;margin-top:14px"><h3>Promotional popup</h3><label style="display:flex;gap:8px;align-items:center"><input id="bundlePopupEnabled" type="checkbox" style="width:auto"> Enable popup on normal storefront visits</label><label>Popup delay (milliseconds)</label><input id="bundlePopupDelay" type="number" min="1000" step="1000" value="7000"><p class="hint">Popup is suppressed on checkout and while customers are in the bundle builder. Dismissal is remembered for the browsing session.</p></div><button type="button" id="saveBundleSystemConfig">Save bundle settings</button><p id="bundleSystemMessage" class="hint"></p>';
+  card.innerHTML='<h2>Build Your Bundle — عروض الباقات</h2><p class="muted">Manage the new multi-design bundle offers. This is separate from the existing Buy 2 Get 1 offer.</p><div id="bundleSystemOfferRows"></div><div class="card" style="background:#faf9f6;margin-top:14px"><h3>Promotional popup</h3><label style="display:flex;gap:8px;align-items:center"><input id="bundlePopupEnabled" type="checkbox" style="width:auto"> Enable popup on normal storefront visits</label><label>Popup delay (milliseconds)</label><input id="bundlePopupDelay" type="number" min="1000" step="1000" value="7000"><label>Popup frequency</label><select id="bundlePopupFrequency"><option value="session">Once per session</option><option value="visitor">Once per visitor (persistent)</option></select><p class="hint">Popup is suppressed on checkout and while customers are in the bundle builder. Dismissal is remembered for the browsing session.</p></div><button type="button" id="saveBundleSystemConfig">Save bundle settings</button><p id="bundleSystemMessage" class="hint"></p>';
   const analytics=document.createElement("div");analytics.className="card";analytics.style.margin="14px 0";analytics.innerHTML='<h3>Bundle funnel analytics · Last 30 days</h3><button type="button" id="refreshBundleAnalytics">Refresh</button><div id="bundleAnalyticsMetrics" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0"></div><div id="bundleAnalyticsBreakdown"></div><p id="bundleAnalyticsMessage" class="hint"></p>';card.appendChild(analytics);
   async function refreshAnalytics(){
     const host=document.getElementById("bundleAnalyticsMetrics"),breakdown=document.getElementById("bundleAnalyticsBreakdown"),msg=document.getElementById("bundleAnalyticsMessage");
@@ -42,7 +42,7 @@
       if(raw&&Array.isArray(raw.offers)&&raw.offers.length)offers=raw.offers;
       popup={...popup,...(raw?.popup||{})};renderRows(offers);
       document.getElementById("bundlePopupEnabled").checked=!!popup.enabled;
-      document.getElementById("bundlePopupDelay").value=Number(popup.delay||7000);
+      document.getElementById("bundlePopupDelay").value=Number(popup.delay||7000);document.getElementById("bundlePopupFrequency").value=popup.frequency==="visitor"?"visitor":"session";
     }catch(e){document.getElementById("bundleSystemMessage").textContent="Could not load: "+e.message;renderRows(offers)}
   }
   function read(){
@@ -54,7 +54,7 @@
       const next=read();if(next.filter(o=>o.enabled).length===0)throw new Error("At least one offer must be enabled.");
       if(next.some(o=>!o.name||!Number.isFinite(o.quantity)||o.quantity<1||o.quantity>20||!Number.isFinite(o.price)||o.price<=0))throw new Error("Check each enabled offer's name, quantity and price.");
       if(next.filter(o=>o.popular).length>1)throw new Error("Only one offer can be marked Most Popular.");
-      const config={offers:next,popup:{enabled:document.getElementById("bundlePopupEnabled").checked,delay:Math.max(1000,Number(document.getElementById("bundlePopupDelay").value||7000)),frequency:"session"}};
+      const config={offers:next,popup:{enabled:document.getElementById("bundlePopupEnabled").checked,delay:Math.max(1000,Number(document.getElementById("bundlePopupDelay").value||7000)),frequency:document.getElementById("bundlePopupFrequency").value}};
       const {error}=await db.from("site_settings").update({bundle_system_config:config}).eq("id",true);if(error)throw error;
       offers=next;popup=config.popup;msg.textContent="Saved ✓";msg.className="success";
     }catch(e){msg.textContent=e.message;msg.className="error"}finally{btn.disabled=false;btn.textContent="Save bundle settings"}
