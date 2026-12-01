@@ -83,13 +83,14 @@ jobs:
           bundle=Path("bundle-builder.js").read_text()
           migration=Path("supabase/migrations/20261201090000_build_bundle_system.sql").read_text()
           analytics=Path("supabase/migrations/20261201091000_bundle_analytics.sql").read_text()
+          edge=Path("supabase/functions/place-cod-order/index.ts").read_text()
           required=[
             '/bundle-builder.js',
             'bundle_group_id:r.bundleGroupId',
-            'place_cod_order_with_bundle_builder',
           ]
           for item in required:
             assert item in storefront, f"Missing bundle integration: {item}"
+          assert 'place_cod_order_with_bundle_builder' in edge
           assert '/admin/bundle-builder.js' in admin
           assert 'bundle_landing_view' in bundle
           assert 'bundle_selection_completed' in bundle
