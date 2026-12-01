@@ -228,7 +228,7 @@
             const body=JSON.parse(opts.body);const groups=new Map();
             cart.filter(r=>r.bundleGroupId).forEach(r=>{if(!groups.has(r.bundleGroupId))groups.set(r.bundleGroupId,r)});
             const items=body.order?.p_items||[];
-            items.forEach((item,i)=>{const row=cart.find(r=>r.id===Number(products.find(p=>p.dbId===item.product_id)?.id));if(row?.bundleGroupId){item.bundle_offer_id=row.bundleOfferId;item.bundle_group_id=row.bundleGroupId;item.bundle_quantity=row.bundleQuantity;item.bundle_price=row.bundlePrice;item.bundle_gift_enabled=row.bundleGiftEnabled;item.bundle_gift_text=row.bundleGiftText;}});
+            items.forEach(item=>{const product=products.find(p=>String(p.dbId)===String(item.product_id));const row=product?cart.find(r=>Number(r.id)===Number(product.id)):null;if(row?.bundleGroupId){item.bundle_offer_id=row.bundleOfferId;item.bundle_group_id=row.bundleGroupId;item.bundle_quantity=row.bundleQuantity;item.bundle_price=row.bundlePrice;item.bundle_gift_enabled=row.bundleGiftEnabled;item.bundle_gift_text=row.bundleGiftText;}});
             body.order.bundle_attribution=captureAttribution();
             opts={...opts,body:JSON.stringify(body)};
           }catch(err){console.warn("Bundle checkout metadata could not be attached",err)}
