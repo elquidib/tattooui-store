@@ -79,7 +79,7 @@
       else if(state.selected.length<Number(current.quantity))state.selected=[...state.selected,id];
       saveState();track(state.selected.includes(id)?"bundle_item_selected":"bundle_item_removed",{offer_id:state.offerId,quantity:current.quantity,price:current.price,product_id:id});render();
     });
-    document.querySelectorAll("[data-remove]").forEach(el=>el.onclick=()=>{state.selected=state.selected.filter(x=>x!==el.dataset.remove);saveState();render()});
+    document.querySelectorAll("[data-remove]").forEach(el=>el.onclick=()=>{const current=offer(state.offerId);state.selected=state.selected.filter(x=>x!==el.dataset.remove);saveState();track("bundle_item_removed",{offer_id:state.offerId,quantity:current?.quantity,price:current?.price,product_id:el.dataset.remove});render()});
     const cont=document.getElementById("bundleContinue");if(cont)cont.onclick=()=>{
       const current=offer(state.offerId);if(!current||state.selected.length!==Number(current.quantity))return;
       const groupId="bundle-"+Date.now().toString(36);
