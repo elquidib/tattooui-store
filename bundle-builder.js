@@ -12,7 +12,6 @@
   let baseRender = null;
   let configLoaded = false;
   let popupTimer = null;
-  let popupTimer = null;
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const money = value => Number(value || 0).toLocaleString("fr-MA") + " DH";
