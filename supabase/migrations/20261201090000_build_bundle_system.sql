@@ -161,7 +161,7 @@ BEGIN
   shares AS (
     SELECT id,
       CASE WHEN rn=line_count THEN
-        v_price-sum(round(v_price*price/regular_total,2)) over(order by rn rows between unbounded preceding and 1 preceding)
+        v_price-coalesce(sum(round(v_price*price/regular_total,2)) over(order by rn rows between unbounded preceding and 1 preceding),0)
       ELSE round(v_price*price/regular_total,2) END AS line_price
     FROM bundle_lines
   )
