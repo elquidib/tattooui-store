@@ -26,7 +26,7 @@
     if(Object.keys(found).length)try{localStorage.setItem(ATTR_KEY,JSON.stringify(found))}catch(_){}
     try{return JSON.parse(localStorage.getItem(ATTR_KEY)||"{}")}catch(_){return{}}
   }
-  function track(name, extra={}){try{if(typeof metaTrack==="function")metaTrack(name,extra); }catch(_){}}
+  function track(name, extra={}){\n    const allowed=["bundle_landing_view","bundle_offer_view","bundle_offer_selected","bundle_selection_started","bundle_item_selected","bundle_item_removed","bundle_selection_completed","bundle_upgrade_viewed","bundle_upgrade_accepted","bundle_upgrade_declined","bundle_checkout_started","bundle_checkout_completed","bundle_order_confirmed","bundle_abandoned"];\n    if(!allowed.includes(name))return;\n    const attribution=captureAttribution();\n    let sessionId="";try{sessionId=sessionStorage.getItem("tattooui-bundle-session")||((typeof crypto!=="undefined"&&crypto.randomUUID)?crypto.randomUUID():"bundle-"+Date.now());sessionStorage.setItem("tattooui-bundle-session",sessionId)}catch(_){}\n    const payload={event_name:name,offer_id:String(extra.offer_id||extra.offer||state.offerId||""),quantity:Number(extra.quantity||offer(state.offerId)?.quantity||0)||null,price:Number(extra.price||offer(state.offerId)?.price||0)||null,session_id:sessionId,product_id:extra.product_id||null,...attribution};\n    try{const url=SUPABASE_URL+"/rest/v1/rpc/track_bundle_event";fetch(url,{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_event:payload}),keepalive:true}).catch(()=>{})}catch(_){}\n    try{if(typeof window.fbq==="function")window.fbq("trackCustom",name,extra)}catch(_){}\n  }
   async function loadConfig(){
     if(configLoaded)return;
     configLoaded=true;
@@ -59,7 +59,7 @@
 
   function bind(){
     document.querySelectorAll("[data-offer]").forEach(el=>el.onclick=()=>{
-      state.offerId=String(el.dataset.offer);state.selected=[];state.step="select";state.query="";state.category="all";saveState();track("BundleOfferSelected",{offer:state.offerId});render();
+      state.offerId=String(el.dataset.offer);state.selected=[];state.step="select";state.query="";state.category="all";saveState();track("bundle_offer_selected",{offer_id:state.offerId,quantity:current.quantity,price:current.price});track("bundle_selection_started",{offer_id:state.offerId,quantity:current.quantity,price:current.price});render();
     });
     const change=document.getElementById("bundleChangeOffer");if(change)change.onclick=()=>{state.step="offers";state.selected=[];saveState();render()};
     const search=document.getElementById("bundleSearch");if(search)search.oninput=()=>{state.query=search.value;const pos=search.selectionStart;render();const next=document.getElementById("bundleSearch");next?.focus();next?.setSelectionRange(pos,pos)};
@@ -68,7 +68,7 @@
       const id=el.dataset.product;const current=offer(state.offerId);if(!current)return;
       if(state.selected.includes(id))state.selected=state.selected.filter(x=>x!==id);
       else if(state.selected.length<Number(current.quantity))state.selected=[...state.selected,id];
-      saveState();track(state.selected.includes(id)?"BundleItemSelected":"BundleItemRemoved",{offer:state.offerId,product_id:id});render();
+      saveState();track(state.selected.includes(id)?"bundle_item_selected":"bundle_item_removed",{offer_id:state.offerId,quantity:current.quantity,price:current.price,product_id:id});render();
     });
     document.querySelectorAll("[data-remove]").forEach(el=>el.onclick=()=>{state.selected=state.selected.filter(x=>x!==el.dataset.remove);saveState();render()});
     const cont=document.getElementById("bundleContinue");if(cont)cont.onclick=()=>{
@@ -80,7 +80,7 @@
         cart.push({id:p.id,qty:1,bundleOfferId:String(current.id),bundleGroupId:groupId,bundleQuantity:Number(current.quantity),bundlePrice:Number(current.price),bundleGiftEnabled:!!current.gift?.enabled,bundleGiftText:String(current.gift?.text||"هدية مجانية")});
       });
       if(selected.some(p=>cart.find(x=>x.id===p.id)?.bundleGroupId!==groupId)){return}
-      localStorage.setItem("tattooui-cart",JSON.stringify(cart));saveState();track("BundleSelectionCompleted",{offer:state.offerId,quantity:state.selected.length});
+      localStorage.setItem("tattooui-cart",JSON.stringify(cart));saveState();track("bundle_selection_completed",{offer_id:state.offerId,quantity:state.selected.length,price:current.price});track("bundle_checkout_started",{offer_id:state.offerId,quantity:state.selected.length,price:current.price});
       const attribution=captureAttribution();try{localStorage.setItem("tattooui-bundle-attribution-v1",JSON.stringify(attribution))}catch(_){}
       location.hash="/checkout";window.scrollTo(0,0);
     };
