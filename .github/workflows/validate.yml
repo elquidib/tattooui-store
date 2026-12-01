@@ -87,7 +87,6 @@ jobs:
           edge=Path("supabase/functions/place-cod-order/index.ts").read_text()
           required=[
             '/bundle-builder.js',
-            'window.renderTattooouiBundle = renderBundle',
             'bundle_group_id:r.bundleGroupId',
             'path.startsWith("/bundle")',
             'bundle-builder.js?v=20261201-bundle-builder-v2-routefix',
@@ -96,6 +95,7 @@ jobs:
             assert item in storefront, f"Missing bundle integration: {item}"
           assert 'place_cod_order_with_bundle_builder' in edge
           assert '/admin/bundle-builder.js' in admin
+          assert 'window.renderTattooouiBundle = renderBundle' in bundle
           assert 'bundle_landing_view' in bundle
           assert 'bundle_selection_completed' in bundle
           assert 'const chosen=offer(el.dataset.offer)' in bundle, "Offer click must resolve selected offer before tracking"
