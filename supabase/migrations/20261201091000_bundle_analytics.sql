@@ -21,6 +21,9 @@ CREATE INDEX IF NOT EXISTS bundle_events_offer_event_idx ON public.bundle_events
 ALTER TABLE public.bundle_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.bundle_events FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.bundle_events TO authenticated;
+GRANT INSERT (event_name,offer_id,quantity,price,session_id,product_id,campaign_source,campaign_medium,campaign_name,campaign_content,campaign_term) ON public.bundle_events TO anon, authenticated;
+DROP POLICY IF EXISTS bundle_events_public_insert ON public.bundle_events;
+CREATE POLICY bundle_events_public_insert ON public.bundle_events FOR INSERT TO anon, authenticated WITH CHECK (event_name IN ('bundle_landing_view','bundle_offer_view','bundle_offer_selected','bundle_selection_started','bundle_item_selected','bundle_item_removed','bundle_selection_completed','bundle_upgrade_viewed','bundle_upgrade_accepted','bundle_upgrade_declined','bundle_checkout_started','bundle_checkout_completed','bundle_order_confirmed','bundle_abandoned') AND session_id IS NOT NULL AND length(session_id)<=80);
 DROP POLICY IF EXISTS bundle_events_admin_read ON public.bundle_events;
 CREATE POLICY bundle_events_admin_read ON public.bundle_events
   FOR SELECT TO authenticated USING (coalesce(public.is_admin(),false));
@@ -28,7 +31,7 @@ CREATE POLICY bundle_events_admin_read ON public.bundle_events
 CREATE OR REPLACE FUNCTION public.track_bundle_event(p_event jsonb)
 RETURNS boolean
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path TO ''
 AS $function$
 DECLARE
