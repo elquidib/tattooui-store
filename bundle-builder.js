@@ -172,8 +172,8 @@
           const itemEnd=html.indexOf('</div></div></div>',idStart);
           const end=itemEnd>idStart?itemEnd+18:html.length;
           let itemHtml=html.slice(idStart,end);
-          itemHtml=itemHtml.replace(/<div class="checkout-qty">[\\s\\S]*?<\\/div>/,'<div class="checkout-item-meta" style="color:#16814b;font-weight:800">ضمن الباقة '+r.bundleQuantity+' تاتو</div>');
-          itemHtml=itemHtml.replace(/<button class="checkout-remove"[^>]*>[\\s\\S]*?<\\/button>/,'');
+          itemHtml=itemHtml.replace(/<div class="checkout-qty">[\s\S]*?<\/div>/,'<div class="checkout-item-meta" style="color:#16814b;font-weight:800">ضمن الباقة '+r.bundleQuantity+' تاتو</div>');
+          itemHtml=itemHtml.replace(/<button class="checkout-remove"[^>]*>[\s\S]*?<\/button>/,'');
           html=html.slice(0,idStart)+itemHtml+html.slice(end);
         }
       });
