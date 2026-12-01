@@ -26,7 +26,8 @@ jobs:
           assert inline, "Storefront inline script not found"
           Path("/tmp/storefront.js").write_text(inline[-1])
           PY
-          node --check /tmp/storefront.js\n          node --check bundle-builder.js
+          node --check /tmp/storefront.js
+          node --check bundle-builder.js
 
       - name: Extract and syntax-check admin JavaScript
         run: |
@@ -39,7 +40,8 @@ jobs:
           assert inline, "Admin inline script not found"
           Path("/tmp/admin.js").write_text(inline[-1])
           PY
-          node --check /tmp/admin.js\n          node --check admin/bundle-builder.js
+          node --check /tmp/admin.js
+          node --check admin/bundle-builder.js
 
       - name: Run admin smoke assertions
         run: |
