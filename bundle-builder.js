@@ -167,10 +167,20 @@
         const regular=share.reduce((s,x)=>{const px=products.find(y=>y.id===x.id);return s+Number(px?.price||0)},0);
         const shareIndex=share.findIndex(x=>x.id===r.id);const itemShare=regular>0?(shareIndex===share.length-1?Math.round((totalPrice-share.slice(0,-1).reduce((sum,x)=>{const px=products.find(y=>y.id===x.id);return sum+Math.round(totalPrice*Number(px?.price||0)/regular*100)/100},0))*100)/100:Math.round(totalPrice*Number(p.price)/regular*100)/100):0;
         const lineReg=new RegExp('(<b id="checkout-line-'+p.id+'">)[^<]*(</b>)');
-        html=html.replace(lineReg,'$1'+escapeHtml(money(itemShare))+'$2');
-        const metaReg=new RegExp('(<div class="checkout-item-meta">)[^<]*(</div>)');
-        const idStart=html.indexOf('id="checkout-item-'+p.id+'"');if(idStart>=0){const metaStart=html.indexOf('<div class="checkout-item-meta">',idStart);const metaEnd=html.indexOf('</div>',metaStart);if(metaStart>=0&&metaEnd>metaStart)html=html.slice(0,metaStart)+'<div class="checkout-item-meta" style="color:#16814b;font-weight:800">ضمن باقة '+r.bundleQuantity+' تاتو'+html.slice(metaEnd+6);}
+        const idStart=html.indexOf('id="checkout-item-'+p.id+'"');
+        if(idStart>=0){
+          const itemEnd=html.indexOf('</div></div></div>',idStart);
+          const end=itemEnd>idStart?itemEnd+18:html.length;
+          let itemHtml=html.slice(idStart,end);
+          itemHtml=itemHtml.replace(/<div class="checkout-qty">[\\s\\S]*?<\\/div>/,'<div class="checkout-item-meta" style="color:#16814b;font-weight:800">ضمن الباقة '+r.bundleQuantity+' تاتو</div>');
+          itemHtml=itemHtml.replace(/<button class="checkout-remove"[^>]*>[\\s\\S]*?<\\/button>/,'');
+          html=html.slice(0,idStart)+itemHtml+html.slice(end);
+        }
       });
+      const groups=[...new Map(cart.filter(r=>r.bundleGroupId).map(r=>[r.bundleGroupId,r])).values()];
+      const giftRows=groups.filter(g=>g.bundleGiftEnabled).map(g=>'<div class="order-line"><span>🎁 '+escapeHtml(g.bundleGiftText||"هدية مجانية")+'</span><b>مجاني</b></div>').join("");
+      const subtotalPos=html.indexOf('id="checkout-subtotal"');
+      if(subtotalPos>=0){const rowStart=html.lastIndexOf('<div class="order-line">',subtotalPos);if(rowStart>=0)html=html.slice(0,rowStart)+giftRows+'<div style="text-align:center;margin:10px 0"><a href="#/bundle" style="display:inline-block;padding:10px 14px;border:1px solid #ddd;border-radius:10px;text-decoration:none;color:#111;font-weight:800">تعديل الباقة ديالي</a></div>'+html.slice(rowStart);}
       return html;
     };
     const originalRenderCart=renderCart;
