@@ -52,7 +52,10 @@
     const query=state.query||"";
     const category=state.category||"all";
     const filtered=productsAvailable.filter(p=>(!query||[p.name,p.cat,...(p.tags||[])].join(" ").toLowerCase().includes(query.toLowerCase()))&&(category==="all"||p.cat===category));
-    const selectedProducts=productsAvailable.filter(p=>state.selected.includes(p.dbId));
+    const availableIds = new Set(productsAvailable.map(p=>String(p.dbId)));
+    state.selected = [...new Set((state.selected||[]).map(String).filter(id=>availableIds.has(id)))];
+    saveState();
+    const selectedProducts=productsAvailable.filter(p=>state.selected.includes(String(p.dbId)));
     const qty=current?Number(current.quantity):0;
     const complete=current&&state.selected.length===qty;
     const progress=current?Math.min(100,state.selected.length/qty*100):0;
@@ -68,7 +71,10 @@
 
   function bind(){
     document.querySelectorAll("[data-offer]").forEach(el=>el.onclick=()=>{
-      state.offerId=String(el.dataset.offer);state.selected=[];state.step="select";state.query="";state.category="all";saveState();track("bundle_offer_selected",{offer_id:state.offerId,quantity:current.quantity,price:current.price});track("bundle_selection_started",{offer_id:state.offerId,quantity:current.quantity,price:current.price});render();
+      const chosen=offer(el.dataset.offer);if(!chosen)return;
+      state.offerId=String(chosen.id);state.selected=[];state.completedAt=null;state.upgradeDeclined=null;state.step="select";state.query="";state.category="all";saveState();
+      track("bundle_offer_selected",{offer_id:state.offerId,quantity:chosen.quantity,price:chosen.price});
+      track("bundle_selection_started",{offer_id:state.offerId,quantity:chosen.quantity,price:chosen.price});render();
     });
     const change=document.getElementById("bundleChangeOffer");if(change)change.onclick=()=>{state.step="offers";state.selected=[];saveState();render()};
     const search=document.getElementById("bundleSearch");if(search)search.oninput=()=>{state.query=search.value;const pos=search.selectionStart;render();const next=document.getElementById("bundleSearch");next?.focus();next?.setSelectionRange(pos,pos)};
@@ -81,7 +87,10 @@
     });
     document.querySelectorAll("[data-remove]").forEach(el=>el.onclick=()=>{const current=offer(state.offerId);state.selected=state.selected.filter(x=>x!==el.dataset.remove);saveState();track("bundle_item_removed",{offer_id:state.offerId,quantity:current?.quantity,price:current?.price,product_id:el.dataset.remove});render()});
     const cont=document.getElementById("bundleContinue");if(cont)cont.onclick=()=>{
-      const current=offer(state.offerId);if(!current||state.selected.length!==Number(current.quantity))return;
+      const current=offer(state.offerId);
+      const availableIds=new Set((products||[]).filter(p=>p.status==="active"&&Number(p.stock)>0&&p.dbId).map(p=>String(p.dbId)));
+      state.selected=[...new Set((state.selected||[]).map(String).filter(id=>availableIds.has(id)))];
+      if(!current||state.selected.length!==Number(current.quantity)||new Set(state.selected).size!==Number(current.quantity)){saveState();render();return;}
       if(cart.some(x=>x.bundleOffer)){toast("مايمكنش تجمع عرض 2+1 مع باقة Build Your Bundle. حذف عرض 2+1 أو كمّل به بوحدو.");return}
       const groupId="bundle-"+Date.now().toString(36);
       const selected=products.filter(p=>state.selected.includes(p.dbId));
@@ -91,7 +100,7 @@
         cart.push({id:p.id,qty:1,bundleOfferId:String(current.id),bundleGroupId:groupId,bundleQuantity:Number(current.quantity),bundlePrice:Number(current.price),bundleGiftEnabled:!!current.gift?.enabled,bundleGiftText:String(current.gift?.text||"هدية مجانية")});
       });
       if(selected.some(p=>cart.find(x=>x.id===p.id)?.bundleGroupId!==groupId)){return}
-      state.completedAt=Date.now();localStorage.setItem("tattooui-cart",JSON.stringify(cart));saveState();track("bundle_selection_completed",{offer_id:state.offerId,quantity:state.selected.length,price:current.price});track("bundle_checkout_started",{offer_id:state.offerId,quantity:state.selected.length,price:current.price});
+      state.completedAt=Date.now();localStorage.setItem("tattooui-cart",JSON.stringify(cart));saveState();track("bundle_selection_completed",{offer_id:state.offerId,quantity:current.quantity,price:current.price,selected_count:state.selected.length});track("bundle_checkout_started",{offer_id:state.offerId,quantity:current.quantity,price:current.price,selected_count:state.selected.length});
       const attribution=captureAttribution();try{localStorage.setItem("tattooui-bundle-attribution-v1",JSON.stringify(attribution))}catch(_){}
       location.hash="/checkout";window.scrollTo(0,0);
     };
@@ -105,7 +114,7 @@
     trackOnce("bundle_upgrade_viewed",{offer_id:current.id,quantity:current.quantity,price:current.price});
     const card=document.createElement("div");card.className="bundle-upgrade-card";card.dir="rtl";
     card.innerHTML='<div><b>🤩 ترقية الباقة</b><small>'+(delta>0?'زيد '+escapeHtml(money(delta))+' وخد '+(Number(next.quantity)-Number(current.quantity))+' تاتو آخرين':delta===0?'زيد '+(Number(next.quantity)-Number(current.quantity))+' تاتو آخرين بنفس الثمن':'وفر '+escapeHtml(money(-delta))+' وخد '+(Number(next.quantity)-Number(current.quantity))+' تاتو آخرين')+'</small></div><div class="bundle-upgrade-actions"><button type="button" class="bundle-upgrade-accept">ترقية الباقة</button><button type="button" class="bundle-upgrade-decline">لا، شكراً</button></div>';
-    card.querySelector(".bundle-upgrade-accept").onclick=()=>{state.offerId=String(next.id);state.step="select";saveState();track("bundle_upgrade_accepted",{offer_id:next.id,quantity:next.quantity,price:next.price});renderBundle()};card.querySelector(".bundle-upgrade-decline").onclick=()=>{state.upgradeDeclined=String(current.id);saveState();track("bundle_upgrade_declined",{offer_id:current.id,quantity:current.quantity,price:current.price});card.remove()};
+    card.querySelector(".bundle-upgrade-accept").onclick=()=>{state.offerId=String(next.id);state.completedAt=null;state.upgradeDeclined=null;state.selected=[...new Set((state.selected||[]).map(String))].slice(0,Number(next.quantity));state.step="select";saveState();track("bundle_upgrade_accepted",{offer_id:next.id,quantity:next.quantity,price:next.price,selected_count:state.selected.length});renderBundle()};card.querySelector(".bundle-upgrade-decline").onclick=()=>{state.upgradeDeclined=String(current.id);saveState();track("bundle_upgrade_declined",{offer_id:current.id,quantity:current.quantity,price:current.price});card.remove()};
     summary.insertAdjacentElement("afterend",card);
   }
   function appEl(){return document.getElementById("app")}
@@ -116,6 +125,7 @@
     render=function(){
       const hash=location.hash||"#/";
       if(hash.startsWith("#/bundle")){
+        if(popupTimer){clearTimeout(popupTimer);popupTimer=null;}
         const params=new URLSearchParams(hash.split("?")[1]||"");
         const quantity=params.get("offer");
         if(quantity&&activeOffers().some(o=>String(o.id)===quantity||String(o.quantity)===quantity)){const chosen=activeOffers().find(o=>String(o.id)===quantity||String(o.quantity)===quantity);if(String(state.offerId)!==String(chosen.id)){state.offerId=chosen.id;state.selected=[];}state.selected=state.selected.slice(0,Number(chosen.quantity));state.step="select";saveState()}
@@ -127,7 +137,7 @@
       if(hash==="#/"||hash==="#"){
         addHomepageEntry();
         maybePopup();
-      }
+      }else if(popupTimer){clearTimeout(popupTimer);popupTimer=null;}
     };
   }
   function addHomepageEntry(){
@@ -138,12 +148,14 @@
     entry.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px;margin:12px 14px;background:#f0faf3;border:1px solid #b7d9c4;border-radius:15px;color:#111";
     main.prepend(entry);
   }
+  function popupStorage(){return config.popup.frequency==="visitor"?localStorage:sessionStorage}
   function maybePopup(){
-    if(!config.popup?.enabled||location.hash.includes("/bundle")||location.hash.includes("/checkout"))return;
-    const popupDismissed=config.popup.frequency==="visitor"?localStorage.getItem("tattooui-bundle-popup-dismissed"):sessionStorage.getItem("tattooui-bundle-popup-dismissed");if(popupDismissed)return;
+    if(!config.popup?.enabled||!(location.hash==="#"||location.hash==="#/")){if(popupTimer){clearTimeout(popupTimer);popupTimer=null;}return;}
+    if(popupStorage().getItem("tattooui-bundle-popup-dismissed"))return;
     if(document.getElementById("bundlePopup")||popupTimer)return;
     popupTimer=setTimeout(()=>{
-      if(location.hash.includes("/bundle")||location.hash.includes("/checkout")||(config.popup.frequency==="visitor"?localStorage.getItem("tattooui-bundle-popup-dismissed"):sessionStorage.getItem("tattooui-bundle-popup-dismissed")))return;
+      popupTimer=null;
+      if(!(location.hash==="#"||location.hash==="#/")||popupStorage().getItem("tattooui-bundle-popup-dismissed"))return;
       const overlay=document.createElement("div");overlay.id="bundlePopup";overlay.dir="rtl";overlay.style.cssText="position:fixed;inset:0;z-index:120;background:#0007;display:grid;place-items:center;padding:18px";
       overlay.innerHTML='<div style="max-width:420px;width:100%;background:white;border-radius:20px;padding:24px;position:relative;text-align:center"><button id="bundlePopupClose" style="position:absolute;top:10px;left:10px;background:#eee;border:0;border-radius:50%;width:36px;height:36px">×</button><div style="font-size:28px">🎁</div><h2>عرض خاص من Tattooui</h2><p>اختار الباقة ديالك، واختار التاتو اللي عجبوك، واستافد من هدية مجانية</p><a href="#/bundle" style="display:inline-block;background:#111;color:#fff;padding:14px 20px;border-radius:12px;text-decoration:none;font-weight:900">بني الباقة ديالك</a></div>';
       document.body.appendChild(overlay);
@@ -229,7 +241,7 @@
   }
   function ensureBundlePathRoute(){if(location.pathname==="/bundle"&&!location.hash.startsWith("#/bundle")){const params=new URLSearchParams(location.search);location.hash="/bundle"+(params.toString()?"?"+params.toString():"");}}
   loadState();captureAttribution();
-  window.addEventListener("pagehide",()=>{if(state.step==="select"&&state.selected.length&&!state.completedAt)trackOnce("bundle_abandoned",{offer_id:state.offerId,quantity:state.selected.length});});
+  window.addEventListener("pagehide",()=>{const current=offer(state.offerId);if(state.step==="select"&&state.selected.length&&!state.completedAt)trackOnce("bundle_abandoned",{offer_id:state.offerId,quantity:current?.quantity,price:current?.price,selected_count:state.selected.length});});
   loadConfig().then(()=>{
     ensureBundlePathRoute();
     if(state.offerId&&!offer(state.offerId)){state.offerId=null;state.selected=[];state.step="offers";saveState()}
