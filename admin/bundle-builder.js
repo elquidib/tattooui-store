@@ -26,8 +26,8 @@
     }catch(e){msg.textContent="Analytics unavailable: "+e.message}
   }
   document.getElementById("refreshBundleAnalytics").onclick=refreshAnalytics;
-  refreshAnalytics();
   const legacy=document.getElementById("bundleOfferAdminCard");if(legacy)legacy.insertAdjacentElement("afterend",card);else form.parentNode.insertBefore(card,form);
+  refreshAnalytics();
   function renderRows(offers){
     const rows=document.getElementById("bundleSystemOfferRows");
     rows.innerHTML=offers.map((o,i)=>'<div class="card" style="margin:10px 0;background:#fff"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>Offer '+(i+1)+'</b><button type="button" data-remove-offer="'+i+'" class="secondary">Remove</button><label style="display:flex;gap:7px;align-items:center;margin:0"><input type="checkbox" data-enabled="'+i+'" '+(o.enabled?'checked':'')+' style="width:auto"> Enabled</label></div><div class="formgrid"><div><label>Tattoos quantity</label><input data-quantity="'+i+'" type="number" min="1" max="20" value="'+Number(o.quantity||0)+'"></div><div><label>Price (DH)</label><input data-price="'+i+'" type="number" min="1" step="1" value="'+Number(o.price||0)+'"></div></div><label>Offer name (customer display)</label><input data-name="'+i+'" value="'+esc(o.name||'')+'"><label>Description</label><input data-description="'+i+'" value="'+esc(o.description||'')+'"><label>Badge</label><input data-badge="'+i+'" value="'+esc(o.badge||'')+'"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-popular="'+i+'" '+(o.popular?'checked':'')+' style="width:auto"> Mark as Most Popular</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-gift="'+i+'" '+(o.gift?.enabled?'checked':'')+' style="width:auto"> Include free gift</label><label>Gift message</label><input data-gift-text="'+i+'" value="'+esc(o.gift?.text||'هدية مفاجأة مجانية')+'"></div>').join("")
