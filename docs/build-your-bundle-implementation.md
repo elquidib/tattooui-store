@@ -100,10 +100,11 @@ Enable RLS on new tables. Do not grant direct anonymous writes. Public offer rea
 
 - [x] `bundle-development` Git branch created from the current `main` state.
 - [x] No-cost workflow selected; no Supabase branch created.
-- [ ] Gate 1 implementation.
-- [ ] Gate 2 implementation.
-- [ ] Gate 3 implementation.
+- [x] Gate 1 storefront route, offer landing page, safe public-read migration, and Cloudflare Pages rewrite staged on the development branch.
+- [x] Gate 2 distinct product selection, exact-count limit, responsive selection grid, and offer-specific local draft persistence staged on the development branch.
+- [ ] Gate 1/2 runtime verification against a configured offer in an isolated environment (migration is not applied to production; no active offer has been seeded).
+- [ ] Gate 3 secure COD integration.
 - [ ] Gate 4 implementation.
 - [ ] Gate 5 and release verification.
 
-This file is an implementation contract, not evidence that any feature is live.
+Current implementation note: the campaign route and selection UI are committed on `bundle-development`, and GitHub Actions syntax/smoke checks pass. The migration is not applied to production and no offer record exists yet, so a live campaign link is not ready. This file is an implementation contract, not evidence that any feature is live.
