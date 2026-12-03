@@ -950,22 +950,58 @@ function bundleView(){
 function bundleUnavailableMarkup(message){
   return '<div class="bundle-state"><div class="bundle-state-mark">✦</div><h2>'+(currentLanguage==="ar"?"هذا العرض غير متاح حالياً":currentLanguage==="fr"?"Cette offre n’est pas disponible":"This offer is not available")+'</h2><p>'+esc(message||"Please check the campaign link or come back later.")+'</p><a class="btn ghost" href="#/" onclick="home();return false">'+(currentLanguage==="ar"?"العودة للمتجر":currentLanguage==="fr"?"Retour à la boutique":"Back to shop")+'</a></div>';
 }
+let activeBundleOffer=null;
+let selectedBundleProductIds=[];
+function bundleDraftStorageKey(offerKey){return "tattooui-bundle-draft-v1:"+String(offerKey||"")}
+function restoreBundleDraft(offer){
+  try{
+    const saved=JSON.parse(localStorage.getItem(bundleDraftStorageKey(offer.offer_key))||"null");
+    const eligible=new Set((offer.products||[]).map(p=>String(p.id)));
+    const limit=Math.max(1,Number(offer.required_item_count||1));
+    return Array.isArray(saved?.selectedProductIds)?saved.selectedProductIds.map(String).filter((id,index,all)=>eligible.has(id)&&all.indexOf(id)===index).slice(0,limit):[];
+  }catch(e){return []}
+}
+function persistBundleDraft(){
+  if(!activeBundleOffer)return;
+  try{localStorage.setItem(bundleDraftStorageKey(activeBundleOffer.offer_key),JSON.stringify({version:1,offerKey:activeBundleOffer.offer_key,selectedProductIds,savedAt:Date.now()}))}catch(e){console.warn("Could not save bundle draft",e)}
+}
+function toggleBundleProduct(productId){
+  if(!activeBundleOffer)return;
+  const id=String(productId),limit=Math.max(1,Number(activeBundleOffer.required_item_count||1));
+  if(selectedBundleProductIds.includes(id))selectedBundleProductIds=selectedBundleProductIds.filter(x=>x!==id);
+  else{
+    if(selectedBundleProductIds.length>=limit){toast(currentLanguage==="ar"?"وصلت للعدد المطلوب من التصاميم":currentLanguage==="fr"?"Vous avez atteint le nombre de designs requis":"You've reached the required number of designs");return}
+    selectedBundleProductIds=[...selectedBundleProductIds,id];
+  }
+  persistBundleDraft();
+  const target=document.getElementById("bundleOfferContent");
+  if(target)target.innerHTML=bundleOfferMarkup(activeBundleOffer);
+}
 function bundleOfferMarkup(offer){
   const count=Math.max(1,Number(offer.required_item_count||1)),price=Number(offer.fixed_price||0);
   const eligible=Array.isArray(offer.products)?offer.products:[];
   const ar=currentLanguage==="ar",fr=currentLanguage==="fr";
-  const itemLabel=ar?"تصاميم مؤهلة":fr?"designs éligibles":"eligible designs";
+  const selected=selectedBundleProductIds.length;
+  const itemLabel=ar?"تصاميم متاحة":fr?"designs disponibles":"available designs";
   const priceLabel=ar?"سعر الباقة":fr?"Prix du pack":"Bundle price";
   const gift=offer.gift_product&&offer.gift_product.name?'<div class="bundle-gift"><span>✦</span><div><b>'+(ar?'هدية مع العرض':fr?'Un cadeau avec votre pack':'A gift with your bundle')+'</b><small>'+esc(offer.gift_product.name)+'</small></div></div>':'';
-  const preview=eligible.slice(0,6).map(p=>{
+  const cards=eligible.map(p=>{
+    const id=String(p.id),isSelected=selectedBundleProductIds.includes(id);
     const image=Array.isArray(p.image_urls)&&p.image_urls.length?String(p.image_urls[0]):"";
-    return '<article class="bundle-preview-card">'+(image?'<img src="'+esc(image)+'" alt="'+esc(p.name||"Tattoo design")+'" loading="lazy">':'<div class="bundle-preview-empty">✦</div>')+'<span>'+esc(p.name||"Tattoo design")+'</span></article>';
+    return '<button type="button" class="bundle-select-card'+(isSelected?' is-selected':'')+'" aria-pressed="'+(isSelected?'true':'false')+'" onclick="toggleBundleProduct(\''+esc(id)+'\')">'+
+      '<span class="bundle-select-check">'+(isSelected?'✓':'+')+'</span>'+
+      (image?'<img src="'+esc(image)+'" alt="'+esc(p.name||"Tattoo design")+'" loading="lazy">':'<span class="bundle-preview-empty">✦</span>')+
+      '<span class="bundle-select-name">'+esc(p.name||"Tattoo design")+'</span></button>';
   }).join("");
+  const enough=eligible.length>=count;
+  const progress=Math.min(100,Math.round(selected/count*100));
+  const status=enough?(ar?'اختر '+count+' تصاميم مختلفة':fr?'Sélectionnez '+count+' designs différents':'Select '+count+' different designs'):(ar?'لا توجد تصاميم كافية متاحة حالياً':fr?'Pas assez de designs disponibles':'Not enough eligible designs are available');
   return '<div class="bundle-offer-card">'+(offer.badge?'<span class="bundle-badge">'+esc(offer.badge)+'</span>':'')+
-    '<div class="bundle-offer-top"><div><div class="bundle-eyebrow">'+count+' '+(ar?'وشم':fr?'tatouages':'tattoos')+'</div><h2>'+esc(offer.title||"Build Your Bundle")+'</h2><p>'+esc(offer.subtitle||"Choose your designs in the next step.")+'</p></div><div class="bundle-price"><small>'+priceLabel+'</small><strong>'+money(price)+'</strong></div></div>'+
-    gift+'<div class="bundle-inventory"><b>'+eligible.length+'</b> '+itemLabel+'</div>'+
-    (preview?'<div class="bundle-preview-grid">'+preview+'</div>':'<p class="bundle-no-products">'+(ar?'لا توجد تصاميم متاحة حالياً.':fr?'Aucun design disponible pour le moment.':'No eligible designs are available right now.')+'</p>')+
-    '<div class="bundle-next-step"><span>'+(ar?'اختيار التصاميم سيكون متاحاً قريباً':fr?'La sélection des designs arrive bientôt':'Design selection is coming in the next step')+'</span><button class="btn" type="button" disabled>'+(ar?'قريباً':fr?'Bientôt':'Coming soon')+'</button></div></div>';
+    '<div class="bundle-offer-top"><div><div class="bundle-eyebrow">'+count+' '+(ar?'وشم':fr?'tatouages':'tattoos')+'</div><h2>'+esc(offer.title||"Build Your Bundle")+'</h2><p>'+esc(offer.subtitle||"Choose your favourite designs.")+'</p></div><div class="bundle-price"><small>'+priceLabel+'</small><strong>'+money(price)+'</strong></div></div>'+
+    gift+
+    '<div class="bundle-select-progress"><div><b>'+selected+' / '+count+'</b><span>'+(ar?'تم الاختيار':fr?'sélectionnés':'selected')+'</span></div><div class="bundle-progress-track"><span style="width:'+progress+'%"></span></div><small>'+status+'</small></div>'+
+    (enough?'<div class="bundle-select-grid">'+cards+'</div>':'<p class="bundle-no-products">'+status+'</p>')+
+    '<div class="bundle-next-step"><span>'+(selected===count?(ar?'تم حفظ اختياراتك على هذا الجهاز.':fr?'Votre sélection est enregistrée sur cet appareil.':'Your selection is saved on this device.'):(ar?'يمكنك تغيير اختياراتك في أي وقت.':fr?'Vous pouvez modifier votre sélection à tout moment.':'You can change your selections at any time.'))+'</span><button class="btn" type="button" disabled>'+(ar?'الدفع قريباً':fr?'Paiement bientôt disponible':'Secure checkout coming soon')+'</button></div></div>';
 }
 let bundleOfferRequestId=0;
 async function loadBundleOffer(offerKey){
@@ -985,6 +1021,8 @@ async function loadBundleOffer(offerKey){
     if(!offer||String(offer.offer_key)!==String(offerKey)){
       target.innerHTML=bundleUnavailableMarkup(currentLanguage==="ar"?"العرض غير موجود أو انتهت صلاحيته.":currentLanguage==="fr"?"Cette offre est introuvable ou a expiré.":"This offer does not exist or has expired.");return;
     }
+    activeBundleOffer=offer;
+    selectedBundleProductIds=restoreBundleDraft(offer);
     target.innerHTML=bundleOfferMarkup(offer);
   }catch(error){
     console.warn("Could not load bundle offer",error);
@@ -1039,6 +1077,11 @@ function updateSEO(){
 @media(max-width:700px){.product-layout>div:last-child{width:100%;}.product-title{white-space:normal!important;overflow-wrap:anywhere;word-break:normal;max-width:100%;}.product-benefits{font-size:clamp(12px,3.6vw,15px);padding:14px 16px;line-height:1.55;}.product-benefits span{display:block;width:100%;}}
 </style>
 
+<style id="tattooui-build-bundle-selection">
+.bundle-select-progress{margin:24px 0 18px;text-align:left}.bundle-select-progress>div:first-child{display:flex;align-items:center;gap:8px;color:#777;font-size:12px}.bundle-select-progress b{font-size:18px;color:#171614}.bundle-progress-track{height:5px;background:#eeeae3;border-radius:10px;overflow:hidden;margin:10px 0}.bundle-progress-track span{display:block;height:100%;background:#171614;transition:width .2s ease}.bundle-select-progress>small{font-size:11px;color:#8a857b}
+.bundle-select-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;text-align:left}.bundle-select-card{position:relative;display:block;width:100%;min-width:0;padding:0 0 10px;border:1px solid #e7e2d9;border-radius:12px;overflow:hidden;background:#fff;text-align:left;cursor:pointer;color:#24221e;transition:border-color .15s,box-shadow .15s}.bundle-select-card img,.bundle-select-card>.bundle-preview-empty{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:0}.bundle-select-card.is-selected{border:2px solid #171614;box-shadow:0 0 0 2px rgba(23,22,20,.08)}.bundle-select-check{position:absolute;z-index:1;top:9px;right:9px;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#171614;font-weight:900;box-shadow:0 2px 8px rgba(0,0,0,.12)}.bundle-select-card.is-selected .bundle-select-check{background:#171614;color:#fff}.bundle-select-name{display:block;padding:9px 10px 0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){.bundle-select-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}}@media(max-width:360px){.bundle-select-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 <style id="tattooui-build-bundle-gate1">
 .bundle-view{background:#f8f7f4;min-height:100vh}.bundle-shell{max-width:1180px;margin:0 auto;padding:clamp(38px,7vw,86px) 22px 76px}.bundle-hero{text-align:center;max-width:980px;margin:0 auto}
 .bundle-kicker,.bundle-eyebrow{font-size:11px;letter-spacing:.2em;font-weight:800;color:#8b7559}.bundle-hero>h1{font-family:inherit;font-size:clamp(36px,6vw,66px);line-height:1.03;letter-spacing:-.045em;margin:17px 0 13px;color:#171614}.bundle-hero>p{max-width:580px;margin:0 auto 34px;color:#777;font-size:15px;line-height:1.7}
