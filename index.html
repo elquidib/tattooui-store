@@ -1069,7 +1069,7 @@ function bundleOfferMarkup(offer){
     gift+
     '<div class="bundle-select-progress"><div><b>'+selected+' / '+count+'</b><span>'+(ar?'تم الاختيار':fr?'sélectionnés':'selected')+'</span></div><div class="bundle-progress-track"><span style="width:'+progress+'%"></span></div><small>'+status+'</small></div>'+
     (enough?'<div class="bundle-select-grid">'+cards+'</div>':'<p class="bundle-no-products">'+status+'</p>')+
-    '<div class="bundle-next-step"><span>'+(selected===count?(ar?'تم حفظ اختياراتك على هذا الجهاز.':fr?'Votre sélection est enregistrée sur cet appareil.':'Your selection is saved on this device.'):(ar?'يمكنك تغيير اختياراتك في أي وقت.':fr?'Vous pouvez modifier votre sélection à tout moment.':'You can change your selections at any time.'))+'</span>':'')+(selected===count?'<button class="btn" type="button" onclick="beginBundleCheckout()">تأكيد الطلب</button>':'')+'</div></div>';
+    '<div class="bundle-next-step">'+(selected===count?'<button class="btn" type="button" onclick="beginBundleCheckout()">تأكيد الطلب</button>':'')+'</div></div>';
 }
 let bundleOfferRequestId=0;
 async function loadBundleOffer(offerKey){
