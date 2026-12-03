@@ -1092,10 +1092,11 @@ function bundleOfferMarkup(offer){
     const image=Array.isArray(p.image_urls)&&p.image_urls.length?String(p.image_urls[0]):"";
     const stock=Math.max(0,Number(p.stock||0));
     return '<div class="bundle-select-card bundle-quantity-card'+(isSelected?' is-selected':'')+'">'+
-      '<span class="bundle-select-check">'+(isSelected?'✓':'+')+'</span>'+
+      '<button type="button" class="bundle-image-select" data-product-id="'+esc(id)+'" onclick="adjustBundleProduct(this.dataset.productId,1)" aria-label="'+(isSelected?'زيادة كمية ':'اختيار ')+esc(p.name||"Tattoo design")+'">'+
       (image?'<img src="'+esc(image)+'" alt="'+esc(p.name||"Tattoo design")+'" loading="lazy">':'<span class="bundle-preview-empty">✦</span>')+
+      '<span class="bundle-select-check">'+(isSelected?'✓':'+')+'</span></button>'+
       '<span class="bundle-select-name">'+esc(p.name||"Tattoo design")+'</span>'+
-      '<div class="bundle-quantity-control"><button type="button" aria-label="تقليل الكمية" data-product-id="'+esc(id)+'" onclick="adjustBundleProduct(this.dataset.productId,-1)" '+(qty===0?'disabled':'')+'>−</button><b dir="ltr">'+qty+'</b><button type="button" aria-label="زيادة الكمية" data-product-id="'+esc(id)+'" onclick="adjustBundleProduct(this.dataset.productId,1)" '+(qty>=stock||selectedBundleProductIds.length>=count?'disabled':'')+'>+</button></div></div>';
+      (isSelected?'<div class="bundle-quantity-control"><button type="button" aria-label="تقليل الكمية" data-product-id="'+esc(id)+'" onclick="adjustBundleProduct(this.dataset.productId,-1)" '+(qty===0?'disabled':'')+'>−</button><b dir="ltr">'+qty+'</b><button type="button" aria-label="زيادة الكمية" data-product-id="'+esc(id)+'" onclick="adjustBundleProduct(this.dataset.productId,1)" '+(qty>=stock||selectedBundleProductIds.length>=count?'disabled':'')+'>+</button></div>':'')+'</div>';
   }).join("");
   const enough=eligible.length>=count;
   const progress=Math.min(100,Math.round(selected/count*100));
@@ -1257,6 +1258,15 @@ function updateSEO(){
 .bundle-quantity-control button{width:32px;height:32px;border:0;border-radius:50%;background:#30372b;color:#fff;font-size:21px;line-height:1;display:grid;place-items:center;cursor:pointer}
 .bundle-quantity-control button:disabled{background:#e2e3dc;color:#999;cursor:not-allowed}
 .bundle-quantity-control b{min-width:22px;text-align:center;font-size:16px;color:#30372b}
+</style>
+
+<style id="tattooui-bundle-image-selection">
+.bundle-view .bundle-image-select{position:relative;display:block;width:100%;padding:0;margin:0;border:0;background:transparent;border-radius:inherit;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bundle-view .bundle-image-select img,.bundle-view .bundle-image-select>.bundle-preview-empty{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.bundle-view .bundle-image-select:focus-visible{outline:3px solid var(--bundle-accent);outline-offset:2px}
+.bundle-view .bundle-image-select .bundle-select-check{pointer-events:none}
+.bundle-view .bundle-quantity-control{margin:10px 10px 11px}
+.bundle-view .bundle-quantity-card:not(.is-selected) .bundle-select-name{padding-bottom:10px}
 </style>
 </html>
 
