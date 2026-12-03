@@ -130,6 +130,12 @@ jobs:
             "alter table public.bundle_offers enable row level security",
             "alter table public.bundle_offer_products enable row level security",
             "create or replace function public.get_public_bundle_offer",
+            "gift_collection_id uuid references public.collections(id)",
+            "gift_mode text not null default 'surprise_tattoo'",
+            "('3', '3 Tattoos',",
+            "('5', '5 Tattoos',",
+            "('7', '7 Tattoos',",
+            "'Most Popular · Best Value'",
             "grant execute on function public.get_public_bundle_offer(text) to anon, authenticated",
           ]:
             assert item in migration, f"Missing bundle migration requirement: {item}"
