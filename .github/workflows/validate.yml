@@ -2,7 +2,7 @@ name: TATTO✦OUI validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, bundle-development]
   pull_request:
 
 jobs:
