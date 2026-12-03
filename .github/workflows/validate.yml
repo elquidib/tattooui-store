@@ -143,3 +143,82 @@ jobs:
           assert "/bundle /index.html 200" in redirects, "Bundle route rewrite missing"
           print("Bundle foundation smoke checks passed")
           PY
+
+  sql-migration-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tattooui_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tattooui_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply bundle foundation migration to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE TABLE public.products (
+            id uuid PRIMARY KEY, name text NOT NULL, description text, image_urls text[],
+            tags text[] NOT NULL DEFAULT '{}', stock integer NOT NULL DEFAULT 0,
+            status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0,
+            created_at timestamptz NOT NULL DEFAULT now()
+          );
+          CREATE TABLE public.collections (id uuid PRIMARY KEY, name text NOT NULL);
+          SQL
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203130000_bundle_offers_foundation.sql
+      - name: Verify offer seeds, RLS, and public read function
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE offer_count integer;
+          BEGIN
+            SELECT count(*) INTO offer_count FROM public.bundle_offers;
+            IF offer_count <> 3 THEN RAISE EXCEPTION 'Expected 3 seeded offers, found %', offer_count; END IF;
+            IF EXISTS (SELECT 1 FROM public.bundle_offers WHERE is_active) THEN RAISE EXCEPTION 'Seed offers must start disabled'; END IF;
+            IF (SELECT fixed_price FROM public.bundle_offers WHERE offer_key='3') <> 139 THEN RAISE EXCEPTION '3-pack price mismatch'; END IF;
+            IF (SELECT fixed_price FROM public.bundle_offers WHERE offer_key='5') <> 159 THEN RAISE EXCEPTION '5-pack price mismatch'; END IF;
+            IF (SELECT fixed_price FROM public.bundle_offers WHERE offer_key='7') <> 199 THEN RAISE EXCEPTION '7-pack price mismatch'; END IF;
+            IF has_table_privilege('anon','public.bundle_offers','SELECT') THEN RAISE EXCEPTION 'Anonymous direct table reads must be denied'; END IF;
+            IF NOT has_function_privilege('anon','public.get_public_bundle_offer(text)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous offer RPC access missing'; END IF;
+          END $$;
+          INSERT INTO public.collections(id,name) VALUES ('00000000-0000-0000-0000-000000000099','Gift Pool');
+          INSERT INTO public.products(id,name,stock,status,sort_order,image_urls,tags) VALUES
+            ('00000000-0000-0000-0000-000000000001','Tattoo 1',10,'active',1,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000002','Tattoo 2',10,'active',2,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000003','Tattoo 3',10,'active',3,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000004','Tattoo 4',10,'active',4,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000005','Tattoo 5',10,'active',5,ARRAY[]::text[],ARRAY['tattoo']);
+          INSERT INTO public.bundle_offer_products(offer_id,product_id)
+            SELECT o.id,p.id FROM public.bundle_offers o CROSS JOIN public.products p WHERE o.offer_key='5';
+          UPDATE public.bundle_offers SET is_active=true,gift_collection_id='00000000-0000-0000-0000-000000000099' WHERE offer_key='5';
+          SET ROLE anon;
+          DO $$
+          DECLARE payload jsonb;
+          BEGIN
+            payload := public.get_public_bundle_offer('5');
+            IF payload IS NULL THEN RAISE EXCEPTION 'Active offer lookup returned null'; END IF;
+            IF payload->>'offer_key' <> '5' OR (payload->>'fixed_price')::numeric <> 159 THEN RAISE EXCEPTION 'Offer payload mismatch'; END IF;
+            IF jsonb_array_length(payload->'products') <> 5 THEN RAISE EXCEPTION 'Expected 5 eligible tattoos'; END IF;
+            IF payload->'gift_collection'->>'name' <> 'Gift Pool' THEN RAISE EXCEPTION 'Gift collection missing'; END IF;
+            IF public.get_public_bundle_offer('missing') IS NOT NULL THEN RAISE EXCEPTION 'Unknown offer must return null'; END IF;
+          END $$;
+          RESET ROLE;
+          UPDATE public.bundle_offers SET is_active=false WHERE offer_key='5';
+          DO $$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Inactive offer must not be public'; END IF; END $$;
+          SQL
