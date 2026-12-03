@@ -10,10 +10,11 @@ const allowedEvents = new Set([
   "landing_view","offer_view","offer_selected","product_selected","product_removed",
   "selection_completed","gift_view","checkout_started","upgrade_viewed","upgrade_accepted"
 ]);
+const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/[a-z0-9-]+\\.tattooui-store\\.pages\\.dev$/.test(origin);
 const cors = (req: Request) => {
   const origin = req.headers.get("Origin") || "";
   return {
-    "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "",
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin : "",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Content-Type": "application/json",
@@ -29,7 +30,7 @@ const clean = (v: unknown, max=200) => {
 
 Deno.serve(async (req) => {
   const origin=req.headers.get("Origin")||"";
-  if(origin && !allowedOrigins.has(origin)) return json(req,{error:"Origin not allowed."},403);
+  if(origin && !isAllowedOrigin(origin)) return json(req,{error:"Origin not allowed."},403);
   if(req.method==="OPTIONS") return new Response(null,{status:204,headers:cors(req)});
   if(req.method!=="POST") return json(req,{error:"Method not allowed."},405);
   if(Number(req.headers.get("Content-Length")||0)>12000) return json(req,{error:"Request too large."},413);
