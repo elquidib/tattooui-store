@@ -20,7 +20,7 @@
     $('bundleEditorMessage').textContent='';renderProducts([]);toggleEligibility();toggleGift();
   }
   async function load(){
-    const [or,lr,sr]=await Promise.all([
+    const [or,lr,sr,er]=await Promise.all([
       db.from('bundle_offers').select('*').order('sort_order',{ascending:true}),
       db.from('bundle_offer_products').select('*'),
       db.from('bundle_settings').select('*').eq('id',true).maybeSingle(),
