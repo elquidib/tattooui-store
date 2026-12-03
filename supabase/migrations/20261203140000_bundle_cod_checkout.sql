@@ -231,10 +231,17 @@ BEGIN
     v_discount_amount := 0;
 
     IF v_bundle_gift_mode = 'specific_product' THEN
-      IF v_bundle_gift_product_id IS NULL OR EXISTS (
-        SELECT 1 FROM jsonb_array_elements(p_items) x
-        WHERE x->>'product_id' = v_bundle_gift_product_id::text
-      ) THEN
+      IF v_bundle_gift_product_id IS NULL
+        OR EXISTS (
+          SELECT 1 FROM jsonb_array_elements(p_items) x
+          WHERE x->>'product_id' = v_bundle_gift_product_id::text
+        )
+        OR EXISTS (
+          SELECT 1 FROM public.bundle_offer_products op
+          WHERE op.offer_id = v_bundle_offer_id
+            AND op.product_id = v_bundle_gift_product_id
+            AND op.is_enabled = true
+        ) THEN
         RAISE EXCEPTION 'The bundle gift is not configured correctly.';
       END IF;
 
@@ -266,6 +273,12 @@ BEGIN
         AND NOT EXISTS (
           SELECT 1 FROM jsonb_array_elements(p_items) x
           WHERE x->>'product_id' = p.id::text
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM public.bundle_offer_products op
+          WHERE op.offer_id = v_bundle_offer_id
+            AND op.product_id = p.id
+            AND op.is_enabled = true
         )
       ORDER BY random()
       LIMIT 1
