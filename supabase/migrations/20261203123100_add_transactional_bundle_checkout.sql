@@ -49,6 +49,8 @@ declare
   v_gift_stock integer;
   v_gift_status text;
   v_gift_product_id uuid;
+  v_gift_collection_product_ids uuid[] := array[]::uuid[];
+  v_lock_ids uuid[] := array[]::uuid[];
   v_session_id text;
   v_utm_source text;
   v_utm_medium text;
@@ -159,11 +161,25 @@ begin
     raise exception 'One of the selected tattoos is not included in this offer.';
   end if;
 
-  -- Lock selected tattoos and a configured gift together in stable ID order before
+  -- Lock selected tattoos and every possible collection gift in stable ID order before
   -- the base COD routine locks its selected items. This avoids cross-order gift/tattoo deadlocks.
+  v_lock_ids := v_selected_ids;
+  if v_offer.gift_enabled and v_offer.gift_type = 'specific_product' then
+    v_lock_ids := array_append(v_lock_ids, v_offer.gift_product_id);
+  elsif v_offer.gift_enabled and v_offer.gift_type = 'gift_collection' then
+    select coalesce(array_agg(pc.product_id order by pc.product_id), array[]::uuid[])
+      into v_gift_collection_product_ids
+    from public.product_collections pc
+    join public.products p on p.id = pc.product_id
+    join public.collections c on c.id = pc.collection_id
+    where pc.collection_id = v_offer.gift_collection_id
+      and c.status = 'active' and p.status = 'active';
+    v_lock_ids := v_lock_ids || v_gift_collection_product_ids;
+  end if;
+
   perform 1
   from public.products p
-  where p.id = any(array_append(v_selected_ids, v_offer.gift_product_id))
+  where p.id = any(v_lock_ids)
   order by p.id
   for update;
 
@@ -215,6 +231,22 @@ begin
         raise exception 'The free gift is currently unavailable. Please try again later.';
       end if;
 
+      update public.products
+      set stock = stock - 1, updated_at = now()
+      where id = v_gift_product_id;
+    elsif v_offer.gift_type = 'gift_collection' then
+      select p.id, p.name, p.stock, p.status
+        into v_gift_product_id, v_gift_name, v_gift_stock, v_gift_status
+      from public.product_collections pc
+      join public.products p on p.id = pc.product_id
+      join public.collections c on c.id = pc.collection_id
+      where pc.collection_id = v_offer.gift_collection_id
+        and c.status = 'active' and p.status = 'active' and p.stock > 0
+      order by p.sort_order, p.id
+      limit 1;
+      if not found then
+        raise exception 'No gift is currently available in the selected gift collection.';
+      end if;
       update public.products
       set stock = stock - 1, updated_at = now()
       where id = v_gift_product_id;
