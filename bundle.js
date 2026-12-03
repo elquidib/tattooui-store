@@ -4,6 +4,7 @@
   const $ = (id) => document.getElementById(id);
   let offers = [];
   let eligibleIds = null;
+  let eligibleProducts = [];
   let promoSettings = null;
   let activeFilter = "الكل";
   let search = "";
@@ -54,9 +55,10 @@
     const [rawOffers, rawEligible, rawSettings] = await Promise.all([
       window.supabaseRest("bundle_offers?select=id,offer_key,name,description,tattoo_quantity,bundle_price,badge,is_featured,enabled,all_active_products,gift_enabled,gift_type,gift_product_id,gift_name,gift_message,starts_at,ends_at,sort_order&enabled=eq.true&order=sort_order.asc"),
       window.supabaseRest("bundle_offer_products?select=offer_id,product_id"),
-      window.supabaseRest("bundle_settings?select=upgrade_enabled&id=eq.true&limit=1")
+      window.supabaseRest("bundle_settings?select=upgrade_enabled,popup_enabled,popup_delay_seconds,popup_cooldown_days,popup_title,popup_message,homepage_banner_enabled,homepage_banner_text&id=eq.true&limit=1")
     ]);
     promoSettings=rawSettings?.[0]||promoSettings;
+    eligibleProducts=Array.isArray(rawEligible)?rawEligible:[];
     offers=(Array.isArray(rawOffers)?rawOffers:[]).filter(activeOffer);
     const direct = new URLSearchParams(location.search).get("offer");
     if(direct){
@@ -68,7 +70,7 @@
     if(draft?.offer_key && !offers.some(o=>o.offer_key===draft.offer_key)) draft=null;
     if(draft?.offer_key){
       const o=offers.find(x=>x.offer_key===draft.offer_key);
-      eligibleIds=o?.all_active_products ? null : new Set((rawEligible||[]).filter(x=>x.offer_id===o.id).map(x=>x.product_id));
+      eligibleIds=o?.all_active_products ? null : new Set(eligibleProducts.filter(x=>x.offer_id===o.id).map(x=>x.product_id));
     }else eligibleIds=null;
     if(draft?.step)currentStep=draft.step;
     if(draft)persist();
@@ -114,6 +116,7 @@
   function choose(key){
     const offer=offers.find(o=>o.offer_key===key); if(!offer)return;
     draft={offer_key:key,offer_snapshot:offer,selected_ids:[],step:"select",session_id:sessionId(),utm:{...captureUtm(),...(draft?.utm||{})}};
+    eligibleIds=offer.all_active_products?null:new Set(eligibleProducts.filter(x=>x.offer_id===offer.id).map(x=>x.product_id));
     currentStep="select";activeFilter="الكل";search="";persist();track("offer_selected",{tattoo_quantity:offer.tattoo_quantity,bundle_price:offer.bundle_price});draw();
   }
   function drawSelector(root){
@@ -141,7 +144,7 @@
   }
   function upgrade(key){
     const next=offers.find(o=>o.offer_key===key);if(!next||!draft)return;
-    draft.offer_key=next.offer_key;draft.offer_snapshot=next;draft.step="select";currentStep="select";persist();
+    draft.offer_key=next.offer_key;draft.offer_snapshot=next;eligibleIds=next.all_active_products?null:new Set(eligibleProducts.filter(x=>x.offer_id===next.id).map(x=>x.product_id));const valid=new Set(availableProducts().map(p=>p.dbId));draft.selected_ids=(draft.selected_ids||[]).filter(id=>valid.has(id));draft.step="select";currentStep="select";persist();
     track("upgrade_accepted",{tattoo_quantity:next.tattoo_quantity,bundle_price:next.bundle_price,selected_count:draft.selected_ids.length});
     draw();
   }
@@ -151,7 +154,7 @@
   }
   function edit(){currentStep="select";draft.step="select";persist();draw()}
   function remove(id){draft.selected_ids=(draft.selected_ids||[]).filter(x=>x!==id);currentStep="select";draft.step="select";persist();draw()}
-  function backToOffers(){draft=null;currentStep="offers";localStorage.removeItem(STORAGE_KEY);draw()}
+  function backToOffers(){draft=null;eligibleIds=null;currentStep="offers";localStorage.removeItem(STORAGE_KEY);draw()}
   function checkout(){
     const offer=selectedOffer();const items=selectedProducts();
     if(!offer||items.length!==Number(offer.tattoo_quantity)){currentStep="select";draw();return}
