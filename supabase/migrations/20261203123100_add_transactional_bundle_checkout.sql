@@ -104,7 +104,7 @@ begin
     raise exception 'This bundle offer has expired.';
   end if;
 
-  if jsonb_typeof(p_bundle->'product_ids') <> 'array' then
+  if coalesce(jsonb_typeof(p_bundle->'product_ids'), '') <> 'array' then
     raise exception 'Please select your tattoos again.';
   end if;
 
@@ -131,8 +131,11 @@ begin
     raise exception 'Duplicate tattoo selections are not allowed.';
   end if;
 
-  if coalesce(jsonb_typeof(p_items), '') <> 'array'
-     or jsonb_array_length(p_items) <> v_expected_count
+  if coalesce(jsonb_typeof(p_items), '') <> 'array' then
+    raise exception 'Bundle cart does not match the selected tattoos.';
+  end if;
+
+  if jsonb_array_length(p_items) <> v_expected_count
      or exists (
        select 1 from jsonb_array_elements(p_items) item
        where coalesce((item->>'quantity')::integer, 0) <> 1
