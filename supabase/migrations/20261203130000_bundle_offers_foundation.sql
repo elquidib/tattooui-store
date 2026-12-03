@@ -11,6 +11,8 @@ create table if not exists public.bundle_offers (
   fixed_price numeric(10,2) not null default 0 check (fixed_price >= 0),
   badge text,
   gift_product_id uuid references public.products(id) on delete set null,
+  gift_collection_id uuid references public.collections(id) on delete set null,
+  gift_mode text not null default 'surprise_tattoo' check (gift_mode in ('none','specific_product','surprise_tattoo','gift_collection')),
   is_active boolean not null default false,
   starts_at timestamptz,
   ends_at timestamptz,
@@ -29,6 +31,17 @@ create table if not exists public.bundle_offer_products (
   created_at timestamptz not null default now(),
   primary key (offer_id, product_id)
 );
+
+
+-- Previously agreed price ladder. Offers remain disabled until the store owner
+-- explicitly activates them after Gate 3/4 and end-to-end preview testing.
+insert into public.bundle_offers
+  (offer_key, title, subtitle, required_item_count, fixed_price, badge, gift_mode, is_active, sort_order)
+values
+  ('3', '3 Tattoos', 'Choose any 3 eligible tattoo designs and receive a free gift.', 3, 139, null, 'surprise_tattoo', false, 10),
+  ('5', '5 Tattoos', 'Choose any 5 eligible tattoo designs and receive a free gift.', 5, 159, 'Most Popular · Best Value', 'surprise_tattoo', false, 20),
+  ('7', '7 Tattoos', 'Choose any 7 eligible tattoo designs and receive a free gift.', 7, 199, null, 'surprise_tattoo', false, 30)
+on conflict (offer_key) do nothing;
 
 create index if not exists bundle_offers_public_lookup_idx
   on public.bundle_offers (offer_key, is_active, sort_order);
@@ -65,6 +78,16 @@ begin
     'required_item_count', o.required_item_count,
     'fixed_price', o.fixed_price,
     'badge', o.badge,
+    'gift_mode', o.gift_mode,
+    'gift_product', case when gift.id is null then null else jsonb_build_object(
+      'id', gift.id,
+      'name', gift.name,
+      'image_urls', gift.image_urls
+    ) end,
+    'gift_collection', case when gift_collection.id is null then null else jsonb_build_object(
+      'id', gift_collection.id,
+      'name', gift_collection.name
+    ) end,
     'starts_at', o.starts_at,
     'ends_at', o.ends_at,
     'gift_product', case when gift.id is null then null else jsonb_build_object(
@@ -92,6 +115,7 @@ begin
   into v_offer
   from public.bundle_offers o
   left join public.products gift on gift.id = o.gift_product_id
+  left join public.collections gift_collection on gift_collection.id = o.gift_collection_id
   where o.offer_key = p_offer_key
     and o.is_active = true
     and (o.starts_at is null or o.starts_at <= now())
