@@ -51,18 +51,18 @@
     const id=$('bundleOfferId').value,key=$('bundleOfferKey').value.trim(),name=$('bundleOfferName').value.trim();
     const qty=Number($('bundleOfferQty').value),price=Number($('bundleOfferPrice').value),all=$('bundleAllProducts').checked;
     const selected=[...$('bundleEligibleProducts').querySelectorAll('input:checked')].map(x=>x.value);
-    const enabled=$('bundleGiftEnabled').checked,type=$('bundleGiftType').value,giftProduct=$('bundleGiftProduct').value||null;
+    const giftEnabled=$('bundleGiftEnabled').checked,offerEnabled=$('bundleOfferEnabled').checked,type=$('bundleGiftType').value,giftProduct=$('bundleGiftProduct').value||null;
     const msg=$('bundleEditorMessage');msg.className='hint';msg.textContent='';
     if(!/^[a-z0-9-]{2,50}$/.test(key)||!name||!Number.isInteger(qty)||qty<1||qty>20||!Number.isFinite(price)||price<0){msg.textContent='Check the key, name, quantity and price.';return}
     if(!all&&!selected.length){msg.textContent='Choose eligible tattoos or enable all active products.';return}
-    if(enabled&&type==='specific_product'&&!giftProduct){msg.textContent='Choose a gift product.';return}
+    if(giftEnabled&&type==='specific_product'&&!giftProduct){msg.textContent='Choose a gift product.';return}
     const start=$('bundleOfferStarts').value?new Date($('bundleOfferStarts').value).toISOString():null;
     const end=$('bundleOfferEnds').value?new Date($('bundleOfferEnds').value).toISOString():null;
     if(start&&end&&new Date(end)<=new Date(start)){msg.textContent='End date must be after start date.';return}
     const payload={offer_key:key,name,description:$('bundleOfferDescription').value.trim(),tattoo_quantity:qty,bundle_price:price,
       badge:$('bundleOfferBadge').value.trim()||null,is_featured:$('bundleOfferFeatured').checked,enabled,
-      all_active_products:all,gift_enabled:enabled,gift_type:enabled?type:null,
-      gift_product_id:enabled&&type==='specific_product'?giftProduct:null,gift_name:$('bundleGiftName').value.trim()||null,
+      all_active_products:all,gift_enabled:giftEnabled,gift_type:giftEnabled?type:null,
+      gift_product_id:giftEnabled&&type==='specific_product'?giftProduct:null,gift_name:$('bundleGiftName').value.trim()||null,
       gift_message:$('bundleGiftMessage').value.trim(),starts_at:start,ends_at:end,
       sort_order:Number($('bundleOfferSort').value)||0,updated_at:new Date().toISOString()};
     const result=id?await db.from('bundle_offers').update(payload).eq('id',id).select().single():await db.from('bundle_offers').insert(payload).select().single();
@@ -71,7 +71,7 @@
     const del=await db.from('bundle_offer_products').delete().eq('offer_id',offerId);
     if(del.error){msg.textContent=del.error.message;return}
     if(!all){const ins=await db.from('bundle_offer_products').insert(selected.map(product_id=>({offer_id:offerId,product_id})));if(ins.error){msg.textContent=ins.error.message;return}}
-    msg.className='success';msg.textContent='Offer saved. '+(enabled?'Gift enabled. ':'')+(payload.enabled?'Offer active.':'Offer disabled.');
+    msg.className='success';msg.textContent='Offer saved. '+(giftEnabled?'Gift enabled. ':'')+(offerEnabled?'Offer active.':'Offer disabled.');
     await load();
   }
   async function saveSettings(){
