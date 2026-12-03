@@ -397,7 +397,7 @@ jobs:
               RAISE EXCEPTION '7-pack price allocation mismatch: %, %, %, %',v_subtotal,v_shipping,v_total,v_line_sum;
             END IF;
           END $bundleprice$;
-          DO $
+          DO $invalidcount$
           BEGIN
             BEGIN
               PERFORM * FROM public.place_cod_order(
@@ -409,7 +409,7 @@ jobs:
             EXCEPTION WHEN OTHERS THEN
               IF SQLERRM NOT LIKE 'Please select exactly 5%' THEN RAISE; END IF;
             END;
-          END $$;
+          END $invalidcount$;
           RESET ROLE;
           SET ROLE service_role;
           DO $$
