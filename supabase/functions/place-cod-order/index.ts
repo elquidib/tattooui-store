@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data, error } = await supabase.rpc("place_cod_order_with_bundle", {
+  const { data, error } = await supabase.rpc("place_cod_order", {
     p_customer_name: order.p_customer_name,
     p_phone: order.p_phone,
     p_city: order.p_city,
