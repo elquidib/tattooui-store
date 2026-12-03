@@ -212,6 +212,8 @@ jobs:
             starts_at timestamptz, ends_at timestamptz, active boolean DEFAULT true
           );
           CREATE TABLE private.cod_rate_limits (ip text NOT NULL, request_at timestamptz NOT NULL DEFAULT now());
+          GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+          GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
           SQL
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203130000_bundle_offers_foundation.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203140000_bundle_cod_checkout.sql
