@@ -155,7 +155,7 @@
   function searchFor(value){search=value||"";draw()}
   function filterBy(value){activeFilter=value;draw()}
   async function maybePopup(path){
-    if(path!=="/" || location.pathname.replace(/\\/+$/,"")==="/bundle" || location.hash==="#/checkout")return;
+    if(path!=="/" || location.pathname.replace(/\/+$/,"")==="/bundle" || location.hash==="#/checkout")return;
     if(sessionStorage.getItem("tattooui-bundle-popup-shown"))return;
     try{
       if(!promoSettings){
