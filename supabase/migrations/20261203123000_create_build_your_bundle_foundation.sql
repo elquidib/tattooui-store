@@ -78,7 +78,7 @@ create table if not exists public.bundle_events (
   id bigint generated always as identity primary key,
   event_name text not null check (event_name in (
     'landing_view','offer_view','offer_selected','product_selected','product_removed',
-    'selection_completed','gift_view','checkout_started','order_completed'
+    'selection_completed','gift_view','checkout_started','upgrade_viewed','upgrade_accepted','order_completed'
   )),
   offer_id uuid references public.bundle_offers(id) on delete set null,
   session_id text,
