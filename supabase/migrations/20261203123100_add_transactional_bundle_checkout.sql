@@ -164,8 +164,11 @@ begin
   end if;
 
   v_regular_subtotal := v_base.subtotal;
-  v_bundle_subtotal := least(v_regular_subtotal, v_offer.bundle_price);
-  v_discount := greatest(v_regular_subtotal - v_bundle_subtotal, 0);
+  if v_regular_subtotal < v_offer.bundle_price then
+    raise exception 'This bundle price is higher than the selected tattoos total. Please contact the store.';
+  end if;
+  v_bundle_subtotal := v_offer.bundle_price;
+  v_discount := v_regular_subtotal - v_bundle_subtotal;
 
   select coalesce(s.shipping_fee, 35) into v_shipping_fee
   from public.site_settings s where s.id = true;
