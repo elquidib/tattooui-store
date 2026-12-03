@@ -60,7 +60,7 @@
   }
   function selectedOffer(){return offers.find(o=>o.offer_key===draft?.offer_key)||null;}
   function products(){
-    const list=Array.isArray(window.products)?window.products:[];
+    const list=Array.isArray(products)?products:[];
     return list.filter(p=>p && p.dbId && p.status!=="draft" && Number(p.stock??1)>0 && (!eligibleIds || eligibleIds.has(p.dbId)));
   }
   function categories(){
@@ -128,8 +128,8 @@
   function checkout(){
     const offer=selectedOffer();const items=selectedProducts();
     if(!offer||items.length!==Number(offer.tattoo_quantity)){currentStep="select";draw();return}
-    if(!Array.isArray(window.cart))return;
-    window.cart=items.map(p=>({id:p.id,qty:1}));
+    if(!Array.isArray(cart))return;
+    cart=items.map(p=>({id:p.id,qty:1}));
     if(typeof window.saveCart==="function")window.saveCart();
     draft.step="checkout";persist();
     history.pushState({bundle:true}, "", "/#/checkout");
