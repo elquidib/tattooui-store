@@ -8,7 +8,7 @@ const allowedOrigins = new Set([
 ]);
 const allowedEvents = new Set([
   "landing_view","offer_view","offer_selected","product_selected","product_removed",
-  "selection_completed","gift_view","checkout_started"
+  "selection_completed","gift_view","checkout_started","upgrade_viewed","upgrade_accepted"
 ]);
 const cors = (req: Request) => {
   const origin = req.headers.get("Origin") || "";
