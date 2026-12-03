@@ -7,9 +7,11 @@ const allowedOrigins = new Set([
   "https://tattooui-store.pages.dev",
 ]);
 
+const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/[a-z0-9-]+\\.tattooui-store\\.pages\\.dev$/.test(origin);
+
 const getCorsHeaders = (req: Request) => {
   const origin = req.headers.get("Origin") || "";
-  const allowOrigin = allowedOrigins.has(origin) ? origin : "";
+  const allowOrigin = isAllowedOrigin(origin) ? origin : "";
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -33,7 +35,7 @@ function normalizeMoroccanPhone(value: unknown): string {
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin") || "";
-  if (origin && !allowedOrigins.has(origin)) {
+  if (origin && !isAllowedOrigin(origin)) {
     return new Response(JSON.stringify({ error: "Origin not allowed." }), {
       status: 403,
       headers: { "Content-Type": "application/json", "Vary": "Origin" },
