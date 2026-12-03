@@ -321,6 +321,22 @@ body{background:var(--paper)}
 @media(max-width:380px){.grid{gap:22px 10px}.card-title{font-size:18px}.quick{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){.card-media img,.chip,.quick,.iconbtn,.hero .btn.light{transition:none!important}.card:hover .card-media img{transform:none}}
 </style>
+<style id="tattooui-bundle-storefront-finish">
+.bundle-tier-note{margin:10px 0 0;text-align:center;color:#806b5d;font:14px "Tajawal","IBM Plex Sans Arabic",sans-serif}
+.bundle-view .bundle-picker-heading{margin:0 0 12px;font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif}
+.bundle-view .bundle-picker-heading h2{margin:8px 0 4px;color:#30231d;font-size:clamp(23px,4vw,30px);font-weight:900}
+.bundle-view .bundle-picker-subtitle{margin:0;color:#806b5d;font-size:14px;line-height:1.7}
+.bundle-back-packs{border:0;background:transparent;color:#965338;font:700 13px "Tajawal","IBM Plex Sans Arabic",sans-serif;padding:4px 0;cursor:pointer}
+.bundle-view .bundle-picker-summary>div:first-child em{font-style:normal;font-size:12px;color:#55704f;font-weight:800}
+.bundle-view .bundle-picker-instruction{margin:10px 0 14px;color:#806b5d;font:14px "Tajawal","IBM Plex Sans Arabic",sans-serif}
+.bundle-view .bundle-gift{display:flex;align-items:center;gap:12px;margin:14px 0;padding:13px 15px;background:#fff5e9;border:1px solid #efd8c4;border-radius:14px;font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif}
+.bundle-view .bundle-gift>span{font-size:25px}.bundle-view .bundle-gift b,.bundle-view .bundle-gift small{display:block}
+.bundle-view .bundle-gift b{font-size:14px;color:#78432d}.bundle-view .bundle-gift small{margin-top:3px;font-size:12px;color:#806b5d}
+.bundle-view .bundle-next-step{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.bundle-view .bundle-next-step>span{text-align:center;color:#806b5d}
+.bundle-view .bundle-next-step .btn:disabled{background:#d8c8bc!important;cursor:not-allowed!important;box-shadow:none!important}
+@media(max-width:600px){.bundle-view .bundle-picker-heading h2{font-size:23px}.bundle-view .bundle-picker-instruction{font-size:13px}.bundle-view .bundle-gift{padding:11px 12px}}
+</style>
 </head>
 <body>
 <div id="app"><div role="status" aria-live="polite" style="min-height:100vh;display:grid;place-items:center;background:#f5f3ee;color:#151515;font:14px Inter,system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif"><div style="text-align:center;padding:24px"><div style="font-size:24px;font-weight:800;letter-spacing:.12em">TATTO<span style="color:#a7a29a">✦</span>OUI</div><div style="margin-top:12px;color:#77736c">Loading your store…</div><div style="margin:18px auto 0;width:24px;height:24px;border:2px solid #ddd7cd;border-top-color:#151515;border-radius:50%;animation:tattooui-load-spin .8s linear infinite"></div></div></div><style>@keyframes tattooui-load-spin{to{transform:rotate(360deg)}}</style></div>
@@ -1026,8 +1042,12 @@ let bundleTierOffers=[];
 let selectedBundleTierKey="";
 function renderBundleTierPicker(){
   const target=document.getElementById("bundleOfferContent");if(!target)return;
-  const cards=bundleTierOffers.map(o=>{const count=Number(o.required_item_count),popular=count===5,selected=String(o.offer_key)===selectedBundleTierKey;return '<button type="button" aria-pressed="'+selected+'" class="bundle-tier-card '+(popular?'is-popular ':'')+(selected?'is-selected':'')+'" onclick="selectBundleTier(\''+String(o.offer_key).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">'+(popular?'<span class="bundle-tier-ribbon">🔥 الأكثر طلباً</span>':'')+'<span class="bundle-tier-count">'+count+'</span><b>وشوم</b><strong>'+Number(o.fixed_price)+' <small>درهم</small></strong><span class="bundle-tier-choose">'+(selected?'✓ تم الاختيار':'اختار هاد الباقة')+'</span></button>'}).join('');
-  target.innerHTML='<div class="bundle-tier-grid">'+cards+'</div><div class="bundle-free-delivery">🚚 التوصيل مجاني مع جميع الباقات</div>'+(selectedBundleTierKey?'<button type="button" class="bundle-tier-confirm" onclick="confirmBundleTier()">تأكيد الباقة ←</button>':'');
+  const cards=bundleTierOffers.map(o=>{
+    const count=Number(o.required_item_count),popular=count===5,selected=String(o.offer_key)===selectedBundleTierKey;
+    const badge=o.badge?'<span class="bundle-tier-ribbon">'+esc(o.badge)+'</span>':(popular?'<span class="bundle-tier-ribbon">🔥 الأكثر طلباً</span>':'');
+    return '<button type="button" aria-pressed="'+selected+'" class="bundle-tier-card '+(popular?'is-popular ':'')+(selected?'is-selected':'')+'" onclick="selectBundleTier(\''+String(o.offer_key).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">'+badge+'<span class="bundle-tier-count">'+count+'</span><b>وشوم</b><strong>'+Number(o.fixed_price)+' <small>درهم</small></strong><span class="bundle-tier-choose">'+(selected?'✓ تم الاختيار':'اختار هاد الباقة')+'</span></button>';
+  }).join('');
+  target.innerHTML='<div class="bundle-tier-grid">'+cards+'</div><div class="bundle-free-delivery">🚚 التوصيل مجاني مع جميع الباقات</div><p class="bundle-tier-note">اختار الباقة ديالك، ومن بعد اختار التصاميم اللي بغيتي.</p>'+(selectedBundleTierKey?'<button type="button" class="bundle-tier-confirm" onclick="confirmBundleTier()">اختار التصاميم ←</button>':'');
 }
 function selectBundleTier(offerKey){
   if(!bundleTierOffers.some(o=>String(o.offer_key)===String(offerKey)))return;
@@ -1058,11 +1078,8 @@ function toggleBundleProduct(productId){
 function bundleOfferMarkup(offer){
   const count=Math.max(1,Number(offer.required_item_count||1)),price=Number(offer.fixed_price||0);
   const eligible=Array.isArray(offer.products)?offer.products:[];
-  const ar=currentLanguage==="ar",fr=currentLanguage==="fr";
   const selected=selectedBundleProductIds.length;
-  const itemLabel=ar?"اختار تصاميمك":"تصاميم متاحة";
-  const priceLabel=ar?"سعر الباقة":fr?"Prix du pack":"Bundle price";
-  const gift=offer.gift_mode&&offer.gift_mode!=="none"?'<div class="bundle-gift"><span>✦</span><div><b>'+(ar?'هدية مجانية مع العرض':fr?'Cadeau offert avec le pack':'Free gift included')+'</b><small>'+esc(offer.gift_product?.name||(offer.gift_collection?.name?(ar?'هدية مفاجأة من المجموعة':fr?'Surprise de la collection':'Surprise gift from '+offer.gift_collection.name):(ar?'وشم مفاجأة':fr?'Tatouage surprise':'Surprise tattoo')))+'</small></div></div>':'';
+  const gift=offer.gift_mode&&offer.gift_mode!=="none"?'<div class="bundle-gift"><span>🎁</span><div><b>هدية مجانية مع الباقة</b><small>'+esc(offer.gift_product?.name||(offer.gift_collection?.name?'وشم مفاجأة من مجموعة '+offer.gift_collection.name:'وشم مفاجأة'))+'</small></div></div>':'';
   const cards=eligible.map(p=>{
     const id=String(p.id),isSelected=selectedBundleProductIds.includes(id);
     const image=Array.isArray(p.image_urls)&&p.image_urls.length?String(p.image_urls[0]):"";
@@ -1073,11 +1090,21 @@ function bundleOfferMarkup(offer){
   }).join("");
   const enough=eligible.length>=count;
   const progress=Math.min(100,Math.round(selected/count*100));
-  const status=enough?(ar?'اختر '+count+' تصاميم مختلفة':fr?'Sélectionnez '+count+' designs différents':'Select '+count+' different designs'):(ar?'لا توجد تصاميم كافية متاحة حالياً':fr?'Pas assez de designs disponibles':'Not enough eligible designs are available');
+  const status=enough?'كاينين '+eligible.length+' تصاميم متاحة. اختار '+count+' تصاميم مختلفة.':'ما كايناش تصاميم كافية متاحة لهاد الباقة حالياً.';
+  const subtitle=offer.subtitle?'<p class="bundle-picker-subtitle">'+esc(offer.subtitle)+'</p>':'';
   return '<div class="bundle-offer-card bundle-picker-clean">'+
-    '<div class="bundle-picker-summary"><div><strong>'+count+' وشوم</strong><small>'+money(price)+'</small></div><div class="bundle-picker-progress"><b dir="ltr">'+selected+' / '+count+'</b><span>تصاميم مختارة</span><div class="bundle-progress-track"><span style="width:'+progress+'%"></span></div></div></div>'+
-    (enough?'<div class="bundle-select-grid">'+cards+'</div>':'<p class="bundle-no-products">'+status+'</p>')+
-    '<div class="bundle-next-step">'+(selected===count?'<button class="btn" type="button" onclick="beginBundleCheckout()">تأكيد الطلب</button>':'')+'</div></div>';
+    '<div class="bundle-picker-heading"><button type="button" class="bundle-back-packs" onclick="backToBundleTiers()">→ تغيير الباقة</button><span class="bundle-badge">'+count+' وشوم</span><h2>اختار التصاميم ديالك</h2>'+subtitle+'</div>'+
+    '<div class="bundle-picker-summary"><div><strong>'+count+' وشوم</strong><small>'+money(price)+'</small><em>التوصيل مجاني</em></div><div class="bundle-picker-progress"><b dir="ltr">'+selected+' / '+count+'</b><span>تصاميم مختارة</span><div class="bundle-progress-track"><span style="width:'+progress+'%"></span></div></div></div>'+
+    gift+
+    (enough?'<p class="bundle-picker-instruction">'+status+'</p><div class="bundle-select-grid">'+cards+'</div>':'<p class="bundle-no-products">'+status+'</p>')+
+    '<div class="bundle-next-step"><span>'+(selected===count?'كملتي الاختيار ديالك':'باقي ليك '+(count-selected)+' تصاميم')+'</span>'+(selected===count?'<button class="btn" type="button" onclick="beginBundleCheckout()">تأكيد الباقة والمتابعة للطلب ←</button>':'<button class="btn" type="button" disabled>اختار '+count+' تصاميم للمتابعة</button>')+'</div></div>';
+}
+function backToBundleTiers(){
+  selectedBundleTierKey="";
+  activeBundleOffer=null;
+  selectedBundleProductIds=[];
+  renderBundleTierPicker();
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 let bundleOfferRequestId=0;
 async function loadBundleOffer(offerKey){
