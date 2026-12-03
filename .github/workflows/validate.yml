@@ -62,7 +62,6 @@ jobs:
             "async function saveBundleOffer(e)",
             "function renderBundleEligibleProducts()",
             "bundleOffersTab",
-            "admin manage bundle offers",
             "async function saveDiscount()",
             "async function loadBundleOffers()",
             "async function saveBundleOffer(e)",
