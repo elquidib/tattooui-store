@@ -1084,6 +1084,7 @@ function bundleOfferMarkup(offer){
 let bundleOfferRequestId=0;
 async function loadBundleOffer(offerKey){
   const target=document.getElementById("bundleOfferContent");
+  selectedBundleTierKey="";
   if(!target)return;
   const requestId=++bundleOfferRequestId;
   if(!offerKey){target.innerHTML=bundleUnavailableMarkup(currentLanguage==="ar"?"رابط العرض غير مكتمل.":currentLanguage==="fr"?"Le lien de l’offre est incomplet.":"The campaign link is missing its offer code.");return}
