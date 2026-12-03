@@ -139,7 +139,7 @@ BEGIN
   IF (
     SELECT count(*) FROM jsonb_array_elements(p_items) x
   ) <> (
-    SELECT count(distinct (x->>'product_id')) FROM jsonb_array_elements(p_items) x
+    SELECT count(distinct ((x->>'product_id')::uuid)) FROM jsonb_array_elements(p_items) x
   ) THEN
     RAISE EXCEPTION 'Invalid cart. Please review your items and try again.';
   END IF;
