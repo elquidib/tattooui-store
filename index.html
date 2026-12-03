@@ -1232,6 +1232,14 @@ function updateSEO(){
 @media(min-width:760px){.bundle-sticky-cta{left:50%;right:auto;transform:translateX(-50%);width:min(680px,calc(100% - 40px));border:1px solid #dedfd4;border-bottom:0;border-radius:16px 16px 0 0;padding-left:22px;padding-right:22px}}
 @media(prefers-reduced-motion:reduce){.bundle-sticky-cta{animation:none}}
 </style>
+
+<style id="tattooui-bundle-sticky-cta-centered">
+/* Stack the completion message above the action; center both on every screen. */
+.bundle-sticky-cta{flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:8px!important;text-align:center!important;padding:12px 16px calc(12px + env(safe-area-inset-bottom))!important}
+.bundle-sticky-cta span{display:block;width:100%;text-align:center!important;line-height:1.35}
+.bundle-sticky-cta button{display:block;width:min(100%,340px);min-height:50px;margin:0 auto;text-align:center}
+@media(min-width:760px){.bundle-sticky-cta{left:50%;right:auto;transform:translateX(-50%);width:min(440px,calc(100% - 40px));padding:14px 20px calc(14px + env(safe-area-inset-bottom))!important}}
+</style>
 </html>
 
 <style id="tattooui-music-button-position-fix">
