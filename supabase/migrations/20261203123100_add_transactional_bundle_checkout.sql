@@ -59,6 +59,30 @@ begin
   if p_bundle is null or jsonb_typeof(p_bundle) <> 'object' then
     raise exception 'Bundle information is missing.';
   end if;
+  if coalesce(length(trim(p_idempotency_key)),0) < 20
+     or length(trim(p_idempotency_key)) > 100 then
+    raise exception 'Invalid order request. Please try again.';
+  end if;
+
+  -- A retry must return the already-created bundle order even if the offer was
+  -- disabled or edited after the first request committed.
+  select o.id, o.order_number, o.subtotal, o.discount_amount, o.shipping, o.total,
+         o.bundle_selection
+    into v_existing
+  from public.orders o
+  where o.idempotency_key = trim(p_idempotency_key)
+  limit 1
+  for update;
+
+  if v_existing.id is not null then
+    if coalesce(v_existing.bundle_selection->>'offer_key','') = trim(p_bundle->>'offer_key') then
+      return query select v_existing.id, v_existing.order_number, v_existing.subtotal,
+        v_existing.discount_amount, v_existing.shipping, v_existing.total;
+      return;
+    end if;
+    raise exception 'This checkout key has already been used for a different order.';
+  end if;
+
   if coalesce(trim(p_discount_code), '') <> '' then
     raise exception 'Discount codes cannot be combined with a bundle offer.';
   end if;
