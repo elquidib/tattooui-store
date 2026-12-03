@@ -135,17 +135,14 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           migration=Path("supabase/migrations/20261203130000_bundle_offers_foundation.sql").read_text()
+          checkout_migration=Path("supabase/migrations/20261203140000_bundle_cod_checkout.sql").read_text()
+          admin_migration=Path("supabase/migrations/20261203150000_bundle_admin_management.sql").read_text()
           for item in [
             "create table if not exists public.bundle_offers",
             "create table if not exists public.bundle_offer_products",
             "alter table public.bundle_offers enable row level security",
             "alter table public.bundle_offer_products enable row level security",
             "create or replace function public.get_public_bundle_offer",
-            "ADD COLUMN bundle_offer_id uuid REFERENCES public.bundle_offers(id)",
-            "bundle_offer_gift_config_check",
-            "public.place_cod_order(p_customer_name text, p_phone text, p_city text, p_address text, p_notes text, p_items jsonb, p_idempotency_key text, p_discount_code text, p_bundle_offer_key text)",
-            "BUNDLE_GIFT",
-            "FOR UPDATE OF p SKIP LOCKED",
             "gift_collection_id uuid references public.collections(id)",
             "gift_mode text not null default 'surprise_tattoo'",
             "('3', '3 Tattoos',",
@@ -154,7 +151,21 @@ jobs:
             "'Most Popular · Best Value'",
             "grant execute on function public.get_public_bundle_offer(text) to anon, authenticated",
           ]:
-            assert item in migration, f"Missing bundle migration requirement: {item}"
+            assert item in migration, f"Missing offer foundation requirement: {item}"
+          for item in [
+            "ADD COLUMN bundle_offer_id uuid REFERENCES public.bundle_offers(id)",
+            "bundle_offer_gift_config_check",
+            "public.place_cod_order(p_customer_name text, p_phone text, p_city text, p_address text, p_notes text, p_items jsonb, p_idempotency_key text, p_discount_code text, p_bundle_offer_key text)",
+            "BUNDLE_GIFT",
+            "FOR UPDATE OF p SKIP LOCKED",
+          ]:
+            assert item in checkout_migration, f"Missing COD migration requirement: {item}"
+          for item in [
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON public.bundle_offers TO authenticated",
+            'CREATE POLICY "admin manage bundle offers"',
+            'CREATE POLICY "admin manage bundle offer products"',
+          ]:
+            assert item in admin_migration, f"Missing admin migration requirement: {item}"
           redirects=Path("_redirects").read_text()
           assert "/bundle /index.html 200" in redirects, "Bundle route rewrite missing"
           print("Bundle foundation smoke checks passed")
