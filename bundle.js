@@ -76,7 +76,7 @@
     load().then(()=>{
       const p=window.syncStorefrontProductImages ? window.syncStorefrontProductImages() : Promise.resolve();
       return p;
-    }).then(()=>draw()).catch(err=>{
+    }).then(()=>{if(draft){const valid=new Set(availableProducts().map(p=>p.dbId));draft.selected_ids=(draft.selected_ids||[]).filter(id=>valid.has(id));persist()}draw()}).catch(err=>{
       console.error("Bundle load failed",err);
       const el=$("bundle-content"); if(el)el.innerHTML='<div class="bundle-empty"><h1>ما قدرناش نحملو العروض دابا</h1><p>تأكد من الاتصال وحاول مرة أخرى.</p><button class="bundle-btn" onclick="window.TATTOOUIBundle.render()">عاود المحاولة</button></div>';
     });
