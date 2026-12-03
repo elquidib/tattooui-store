@@ -64,6 +64,10 @@ jobs:
             "bundleOffersTab",
             "admin manage bundle offers",
             "async function saveDiscount()",
+            "async function loadBundleOffers()",
+            "async function saveBundleOffer(e)",
+            "bundleOffersTab",
+            "admin manage bundle offers",
             "async function saveOrderStatus(",
             "function exportDeliveryReconciliation()",
             "async function importDeliveryReconciliation(event)",
@@ -188,9 +192,16 @@ jobs:
           CREATE ROLE service_role NOLOGIN;
           CREATE SCHEMA private;
           CREATE SCHEMA auth;
-          CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS 'SELECT NULL::uuid';
+          CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS 'SELECT nullif(current_setting(''request.jwt.claim.sub'', true), '''')::uuid';
           CREATE TABLE public.profiles (id uuid PRIMARY KEY, role text NOT NULL);
+          ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+          CREATE POLICY profiles_self_read ON public.profiles FOR SELECT TO authenticated USING (id = auth.uid());
+          GRANT USAGE ON SCHEMA auth TO authenticated;
+          GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
           GRANT SELECT ON public.profiles TO authenticated;
+          INSERT INTO public.profiles(id,role) VALUES
+            ('00000000-0000-0000-0000-0000000000a1','admin'),
+            ('00000000-0000-0000-0000-0000000000b1','staff');
           CREATE TABLE public.products (
             id uuid PRIMARY KEY, name text NOT NULL, description text, price numeric NOT NULL DEFAULT 0,
             image_urls text[], tags text[] NOT NULL DEFAULT '{}', stock integer NOT NULL DEFAULT 0,
@@ -350,6 +361,36 @@ jobs:
           END $$;
           RESET ROLE;
           UPDATE public.bundle_offers SET is_active=false WHERE offer_key='5';
-          DO $$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Inactive offer must not be public'; END IF; END $$;
+          DO $ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Inactive offer must not be public'; END IF; END $;
+          SET ROLE authenticated;
+          SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000a1',false);
+          DO $
+          DECLARE v_offer_id uuid; v_count integer;
+          BEGIN
+            SELECT count(*) INTO v_count FROM public.bundle_offers;
+            IF v_count <> 3 THEN RAISE EXCEPTION 'Admin cannot read bundle offers'; END IF;
+            INSERT INTO public.bundle_offers(offer_key,title,required_item_count,fixed_price,gift_mode,is_active)
+              VALUES('admin-ci-test','Admin test',1,50,'none',false) RETURNING id INTO v_offer_id;
+            INSERT INTO public.bundle_offer_products(offer_id,product_id,is_enabled)
+              VALUES(v_offer_id,'00000000-0000-0000-0000-000000000001',true);
+            UPDATE public.bundle_offers SET title='Admin test updated' WHERE id=v_offer_id;
+          END $;
+          RESET ROLE;
+          SET ROLE authenticated;
+          SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',false);
+          DO $
+          DECLARE v_count integer;
+          BEGIN
+            SELECT count(*) INTO v_count FROM public.bundle_offers;
+            IF v_count <> 0 THEN RAISE EXCEPTION 'Non-admin can read bundle offers'; END IF;
+            BEGIN
+              INSERT INTO public.bundle_offers(offer_key,title,required_item_count,fixed_price,gift_mode,is_active)
+                VALUES('non-admin-ci-test','Forbidden',1,50,'none',false);
+              RAISE EXCEPTION 'Non-admin insert unexpectedly succeeded';
+            EXCEPTION WHEN insufficient_privilege THEN
+              NULL;
+            END;
+          END $;
+          RESET ROLE;
           SQL
 
