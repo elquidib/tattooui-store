@@ -1,27 +1,4 @@
--- Allow bundle offers to contain repeated quantities of an eligible design.
--- The total units must still equal the offer target; the server remains authoritative.
--- TATTO✦OUI Build Your Bundle: atomic COD processing.
--- Staged in Git only. Do not apply to production until preview and checkout tests pass.
-
-ALTER TABLE public.bundle_offers
-  ADD CONSTRAINT bundle_offer_gift_config_check CHECK (
-    NOT is_active
-    OR (gift_mode = 'specific_product' AND gift_product_id IS NOT NULL)
-    OR (gift_mode IN ('surprise_tattoo','gift_collection') AND gift_collection_id IS NOT NULL)
-  );
-
-ALTER TABLE public.orders
-  ADD COLUMN bundle_offer_id uuid REFERENCES public.bundle_offers(id) ON DELETE RESTRICT,
-  ADD COLUMN bundle_offer_key text,
-  ADD COLUMN bundle_item_count integer CHECK (bundle_item_count IS NULL OR bundle_item_count BETWEEN 1 AND 20);
-ALTER TABLE public.orders
-  ADD CONSTRAINT orders_bundle_attribution_check CHECK (
-    (bundle_offer_id IS NULL AND bundle_offer_key IS NULL AND bundle_item_count IS NULL)
-    OR (bundle_offer_id IS NOT NULL AND bundle_offer_key IS NOT NULL AND bundle_item_count IS NOT NULL)
-  );
-
-CREATE INDEX IF NOT EXISTS orders_bundle_offer_id_idx ON public.orders(bundle_offer_id);
-
+-- Update the canonical COD RPC to validate total bundle units and preserve selected quantities.
 CREATE OR REPLACE FUNCTION public.place_cod_order(p_customer_name text, p_phone text, p_city text, p_address text, p_notes text, p_items jsonb, p_idempotency_key text, p_discount_code text, p_bundle_offer_key text)
  RETURNS TABLE(order_id uuid, order_number bigint, subtotal numeric, discount_amount numeric, shipping numeric, total numeric)
  LANGUAGE plpgsql
