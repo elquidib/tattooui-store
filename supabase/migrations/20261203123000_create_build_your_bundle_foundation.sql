@@ -14,8 +14,9 @@ create table if not exists public.bundle_offers (
   enabled boolean not null default false,
   all_active_products boolean not null default true,
   gift_enabled boolean not null default false,
-  gift_type text check (gift_type in ('surprise_tattoo','specific_product','selected_product')),
+  gift_type text check (gift_type in ('surprise_tattoo','specific_product','gift_collection')),
   gift_product_id uuid references public.products(id) on delete restrict,
+  gift_collection_id uuid references public.collections(id) on delete restrict,
   gift_name text,
   gift_message text not null default '',
   starts_at timestamptz,
@@ -27,7 +28,8 @@ create table if not exists public.bundle_offers (
   constraint bundle_offer_gift_config_valid check (
     (gift_enabled = false) or
     (gift_type is not null and
-      (gift_type <> 'specific_product' or gift_product_id is not null))
+      (gift_type <> 'specific_product' or gift_product_id is not null) and
+      (gift_type <> 'gift_collection' or gift_collection_id is not null))
   )
 );
 
