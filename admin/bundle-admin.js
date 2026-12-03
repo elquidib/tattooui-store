@@ -23,7 +23,8 @@
     const [or,lr,sr]=await Promise.all([
       db.from('bundle_offers').select('*').order('sort_order',{ascending:true}),
       db.from('bundle_offer_products').select('*'),
-      db.from('bundle_settings').select('*').eq('id',true).maybeSingle()
+      db.from('bundle_settings').select('*').eq('id',true).maybeSingle(),
+      db.from('bundle_events').select('event_name,offer_id,session_id,created_at,metadata,utm_source').order('created_at',{ascending:false}).limit(1000)
     ]);
     if(or.error){$('bundleListMessage').textContent=or.error.message;return}
     offers=or.data||[];links=lr.data||[];
@@ -34,6 +35,18 @@
     $('bundlePopupCooldown').value=s.popup_cooldown_days??7;$('bundlePopupTitle').value=s.popup_title||'عرض خاص من Tattooui';
     $('bundlePopupMessage').value=s.popup_message||'';$('bundleBannerEnabled').checked=!!s.homepage_banner_enabled;
     $('bundleBannerText').value=s.homepage_banner_text||'';
+    const events=er.data||[];
+    const count=name=>events.filter(x=>x.event_name===name).length;
+    const visits=new Set(events.filter(x=>x.event_name==='landing_view').map(x=>x.session_id)).size;
+    $('bundleVisits').textContent=visits;
+    $('bundleOfferPicks').textContent=count('offer_selected');
+    $('bundleSelections').textContent=count('selection_completed');
+    $('bundleCheckoutStarts').textContent=count('checkout_started');
+    $('bundleOrders').textContent=count('order_completed');
+    $('bundleConversion').textContent='Visit-to-order conversion: '+(visits?((count('order_completed')/visits)*100).toFixed(1):'0.0')+'% · Last 1,000 recorded events';
+    const sources={};events.forEach(x=>{const source=x.utm_source||'Direct / untagged';sources[source]=(sources[source]||0)+1});
+    $('bundleSourceRows').innerHTML=Object.keys(sources).sort((a,b)=>sources[b]-sources[a]).map(k=>'<tr><td>'+esc(k)+'</td><td>'+sources[k]+'</td></tr>').join('')||'<tr><td colspan="2">No campaign events yet.</td></tr>';
+    if(er.error)$('bundleListMessage').textContent=er.error.message;
   }
   function edit(id){
     const o=offers.find(x=>x.id===id);if(!o)return;
