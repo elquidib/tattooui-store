@@ -47,7 +47,7 @@
     if(direct){
       const match=offers.find(o=>o.offer_key===direct || String(o.tattoo_quantity)===direct || o.id===direct);
       if(match && (!draft || draft.offer_key!==match.offer_key)){
-        draft={offer_key:match.offer_key,selected_ids:[],step:"select",session_id:sessionId(),utm:captureUtm()};
+        draft={offer_key:match.offer_key,offer_snapshot:match,selected_ids:[],step:"select",session_id:sessionId(),utm:captureUtm()};
       }
     }
     if(draft?.offer_key && !offers.some(o=>o.offer_key===draft.offer_key)) draft=null;
@@ -96,7 +96,7 @@
   }
   function choose(key){
     const offer=offers.find(o=>o.offer_key===key); if(!offer)return;
-    draft={offer_key:key,selected_ids:[],step:"select",session_id:sessionId(),utm:{...captureUtm(),...(draft?.utm||{})}};
+    draft={offer_key:key,offer_snapshot:offer,selected_ids:[],step:"select",session_id:sessionId(),utm:{...captureUtm(),...(draft?.utm||{})}};
     currentStep="select";activeFilter="الكل";search="";persist();draw();
   }
   function drawSelector(root){
@@ -141,7 +141,7 @@
   function filterBy(value){activeFilter=value;draw()}
   function getCheckoutDraft(){
     if(!draft || draft.step!=="checkout")return null;
-    const offer=selectedOffer();if(!offer)return null;
+    const offer=selectedOffer()||draft.offer_snapshot;if(!offer)return null;
     return {
       offer_key:offer.offer_key,
       offer_id:offer.id,
@@ -187,7 +187,7 @@
   .bundle-product-name{display:block;font-size:12px;font-weight:800;line-height:1.35;margin:10px 0 5px;min-height:32px}.bundle-product small{color:#777;font-size:11px}
   .bundle-sticky{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid #ddd8cf;padding:12px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 -8px 24px #0000000c}
   .bundle-sticky>div{display:flex;flex-direction:column;gap:3px}.bundle-sticky b{font-size:15px}.bundle-sticky span{font-size:11px;color:#777}
-  .bundle-review{max-width:680px;margin:auto;background:#fff;border:1px solid #e0dbd2;border-radius:16px;padding:20px}.bundle-review-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eee}.bundle-review-item img{width:58px;height:58px;object-fit:cover;border-radius:8px}.bundle-review-item div{flex:1}.bundle-review-item small{display:block;color:#777;margin-top:4px}.bundle-review-item button{border:0;background:none;color:#8c3933;font-size:12px}
+  .bundle-checkout .checkout-qty,.bundle-checkout .checkout-remove,.bundle-checkout .checkout-item-price b{display:none!important}.bundle-checkout .checkout-item-meta{font-weight:700;color:#6b6257}.bundle-checkout-banner{background:#f6f1e8;border:1px solid #e8dfd0;border-radius:12px;padding:13px 16px;margin:16px 0;font-weight:700;line-height:1.7}\n  .bundle-review{max-width:680px;margin:auto;background:#fff;border:1px solid #e0dbd2;border-radius:16px;padding:20px}.bundle-review-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eee}.bundle-review-item img{width:58px;height:58px;object-fit:cover;border-radius:8px}.bundle-review-item div{flex:1}.bundle-review-item small{display:block;color:#777;margin-top:4px}.bundle-review-item button{border:0;background:none;color:#8c3933;font-size:12px}
   .bundle-review-total{display:flex;justify-content:space-between;align-items:center;padding:18px 0;font-size:14px}.bundle-review-total strong{font-size:22px}.bundle-shipping-note{font-size:12px;color:#777}
   .bundle-empty{text-align:center;max-width:600px;margin:12vh auto;padding:20px}.bundle-empty h1{font:600 38px "Playfair Display",serif}.bundle-empty p{color:#777;line-height:1.7}.bundle-loading,.bundle-no-results{text-align:center;padding:55px;color:#777}
   @media(max-width:800px){.bundle-content{padding:24px 14px}.bundle-offers{grid-template-columns:1fr}.bundle-offer{min-height:0;padding:20px}.bundle-offer.featured{transform:none;order:-1}.bundle-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bundle-intro h1{font-size:38px}.bundle-sticky .bundle-btn{min-width:54%;padding:13px 12px;font-size:12px}}
