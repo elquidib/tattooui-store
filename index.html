@@ -1095,7 +1095,7 @@ function bundleOfferMarkup(offer){
       '<span class="bundle-select-check">'+(isSelected?'✓':'+')+'</span>'+
       (image?'<img src="'+esc(image)+'" alt="'+esc(p.name||"Tattoo design")+'" loading="lazy">':'<span class="bundle-preview-empty">✦</span>')+
       '<span class="bundle-select-name">'+esc(p.name||"Tattoo design")+'</span>'+
-      '<div class="bundle-quantity-control"><button type="button" aria-label="تقليل الكمية" '+(qty===0?'disabled':'')+' onclick="adjustBundleProduct(\\''+esc(id)+'\\',-1)">−</button><b dir="ltr">'+qty+'</b><button type="button" aria-label="زيادة الكمية" '+(qty>=stock||selectedBundleProductIds.length>=count?'disabled':'')+' onclick="adjustBundleProduct(\\''+esc(id)+'\\',1)">+</button></div></div>';
+      '<div class="bundle-quantity-control"><button type="button" aria-label="تقليل الكمية" data-product-id="'+esc(id)+'" onclick="adjustBundleProduct(this.dataset.productId,-1)" '+(qty===0?'disabled':'')+'>−</button><b dir="ltr">'+qty+'</b><button type="button" aria-label="زيادة الكمية" data-product-id="'+esc(id)+'" onclick="adjustBundleProduct(this.dataset.productId,1)" '+(qty>=stock||selectedBundleProductIds.length>=count?'disabled':'')+'>+</button></div></div>';
   }).join("");
   const enough=eligible.length>=count;
   const progress=Math.min(100,Math.round(selected/count*100));
