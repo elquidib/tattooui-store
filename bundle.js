@@ -32,6 +32,18 @@
   }
   function money(v){ return Number(v||0).toLocaleString("fr-MA")+" DH"; }
   function esc(v){ return typeof window.esc==="function" ? window.esc(v) : String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  async function track(eventName,metadata={}){
+    try{
+      const offer=selectedOffer()||draft?.offer_snapshot;
+      const utm=draft?.utm||captureUtm();
+      const config=typeof TATTOOUI_SUPABASE!=="undefined"?TATTOOUI_SUPABASE:null;
+      if(!config?.url||!config?.publishableKey)return;
+      await fetch(config.url+"/functions/v1/track-bundle-event",{
+        method:"POST",headers:{"Content-Type":"application/json",apikey:config.publishableKey,Authorization:"Bearer "+config.publishableKey},
+        body:JSON.stringify({event_name:eventName,offer_id:offer?.id||null,session_id:draft?.session_id||sessionId(),metadata,utm_source:utm.utm_source,utm_medium:utm.utm_medium,utm_campaign:utm.utm_campaign,utm_content:utm.utm_content,utm_term:utm.utm_term})
+      });
+    }catch(error){console.debug("Bundle analytics skipped",error)}
+  }
   function activeOffer(o){
     const now=Date.now();
     return o.enabled && (!o.starts_at || new Date(o.starts_at).getTime()<=now) && (!o.ends_at || new Date(o.ends_at).getTime()>now);
@@ -57,6 +69,8 @@
     }else eligibleIds=null;
     if(draft?.step)currentStep=draft.step;
     if(draft)persist();
+    if(!sessionStorage.getItem("tattooui-bundle-landing-viewed")){sessionStorage.setItem("tattooui-bundle-landing-viewed","1");track("landing_view",{step:"landing"})}
+    if(draft?.offer_key)track("offer_view",{tattoo_quantity:draft.offer_snapshot?.tattoo_quantity});
   }
   function selectedOffer(){return offers.find(o=>o.offer_key===draft?.offer_key)||null;}
   function availableProducts(){
@@ -97,7 +111,7 @@
   function choose(key){
     const offer=offers.find(o=>o.offer_key===key); if(!offer)return;
     draft={offer_key:key,offer_snapshot:offer,selected_ids:[],step:"select",session_id:sessionId(),utm:{...captureUtm(),...(draft?.utm||{})}};
-    currentStep="select";activeFilter="الكل";search="";persist();draw();
+    currentStep="select";activeFilter="الكل";search="";persist();track("offer_selected",{tattoo_quantity:offer.tattoo_quantity,bundle_price:offer.bundle_price});draw();
   }
   function drawSelector(root){
     const offer=selectedOffer(); if(!offer){draft=null;currentStep="offers";draw();return}
@@ -112,7 +126,7 @@
     if(chosen.has(id))chosen.delete(id);
     else if(chosen.size<Number(offer.tattoo_quantity))chosen.add(id);
     else {if(window.toast)window.toast("وصلتي للعدد المطلوب ديال التاتو");return}
-    draft.selected_ids=[...chosen];persist();draw();
+    draft.selected_ids=[...chosen];persist();track(chosen.has(id)?"product_selected":"product_removed",{product_id:id,selected_count:chosen.size,tattoo_quantity:offer.tattoo_quantity});draw();
   }
   function drawReview(root){
     const offer=selectedOffer();const items=selectedProducts();
@@ -120,7 +134,7 @@
   }
   function review(){
     const offer=selectedOffer();if(!offer||draft.selected_ids.length!==Number(offer.tattoo_quantity))return;
-    currentStep="review";draft.step="review";persist();draw();
+    currentStep="review";draft.step="review";persist();track("selection_completed",{tattoo_quantity:offer.tattoo_quantity,selected_count:draft.selected_ids.length,bundle_price:offer.bundle_price});if(offer.gift_enabled)track("gift_view",{tattoo_quantity:offer.tattoo_quantity});draw();
   }
   function edit(){currentStep="select";draft.step="select";persist();draw()}
   function remove(id){draft.selected_ids=(draft.selected_ids||[]).filter(x=>x!==id);currentStep="select";draft.step="select";persist();draw()}
@@ -131,7 +145,7 @@
     if(!Array.isArray(cart))return;
     cart=items.map(p=>({id:p.id,qty:1}));
     if(typeof window.saveCart==="function")window.saveCart();
-    draft.step="checkout";persist();
+    draft.step="checkout";persist();track("checkout_started",{tattoo_quantity:offer.tattoo_quantity,bundle_price:offer.bundle_price});
     history.pushState({bundle:true}, "", "/#/checkout");
     if(typeof window.render==="function")window.render();
     window.scrollTo({top:0,behavior:"instant"});
