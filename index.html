@@ -1045,7 +1045,7 @@ function renderBundleTierPicker(){
   const cards=bundleTierOffers.map(o=>{
     const count=Number(o.required_item_count),popular=count===5,selected=String(o.offer_key)===selectedBundleTierKey;
     const badge=o.badge?'<span class="bundle-tier-ribbon">'+esc(o.badge)+'</span>':(popular?'<span class="bundle-tier-ribbon">🔥 الأكثر طلباً</span>':'');
-    return '<button type="button" aria-pressed="'+selected+'" class="bundle-tier-card '+(popular?'is-popular ':'')+(selected?'is-selected':'')+'" onclick="selectBundleTier(\\''+String(o.offer_key).replace(/[^a-zA-Z0-9_-]/g,'')+'\\')">'+badge+'<span class="bundle-tier-count">'+count+'</span><b>وشوم</b><strong>'+Number(o.fixed_price)+' <small>درهم</small></strong><span class="bundle-tier-choose">'+(selected?'✓ تم الاختيار':'اختار هاد الباقة')+'</span></button>';
+    return '<button type="button" aria-pressed="'+selected+'" class="bundle-tier-card '+(popular?'is-popular ':'')+(selected?'is-selected':'')+'" onclick="selectBundleTier(\''+String(o.offer_key).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">'+badge+'<span class="bundle-tier-count">'+count+'</span><b>وشوم</b><strong>'+Number(o.fixed_price)+' <small>درهم</small></strong><span class="bundle-tier-choose">'+(selected?'✓ تم الاختيار':'اختار هاد الباقة')+'</span></button>';
   }).join('');
   target.innerHTML='<div class="bundle-tier-grid">'+cards+'</div><div class="bundle-free-delivery">🚚 التوصيل مجاني مع جميع الباقات</div><p class="bundle-tier-note">اختار الباقة ديالك، ومن بعد اختار التصاميم اللي بغيتي.</p>'+(selectedBundleTierKey?'<button type="button" class="bundle-tier-confirm" onclick="confirmBundleTier()">اختار التصاميم ←</button>':'');
 }
@@ -1083,7 +1083,7 @@ function bundleOfferMarkup(offer){
   const cards=eligible.map(p=>{
     const id=String(p.id),isSelected=selectedBundleProductIds.includes(id);
     const image=Array.isArray(p.image_urls)&&p.image_urls.length?String(p.image_urls[0]):"";
-    return '<button type="button" class="bundle-select-card'+(isSelected?' is-selected':'')+'" aria-pressed="'+(isSelected?'true':'false')+'" onclick="toggleBundleProduct(\\''+esc(id)+'\\')">'+
+    return '<button type="button" class="bundle-select-card'+(isSelected?' is-selected':'')+'" aria-pressed="'+(isSelected?'true':'false')+'" onclick="toggleBundleProduct(\''+esc(id)+'\')">'+
       '<span class="bundle-select-check">'+(isSelected?'✓':'+')+'</span>'+
       (image?'<img src="'+esc(image)+'" alt="'+esc(p.name||"Tattoo design")+'" loading="lazy">':'<span class="bundle-preview-empty">✦</span>')+
       '<span class="bundle-select-name">'+esc(p.name||"Tattoo design")+'</span></button>';
