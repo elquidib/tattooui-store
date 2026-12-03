@@ -90,6 +90,10 @@ jobs:
             'function normalizeExternalBundleUrl()',
             'function bundleView()',
             'function bundleOfferMarkup(offer)',
+            'function toggleBundleProduct(productId)',
+            'function restoreBundleDraft(offer)',
+            'tattooui-bundle-draft-v1:',
+            'selectedBundleProductIds.length>=limit',
             '/rest/v1/rpc/get_public_bundle_offer',
             'path.split("?")[0]==="/bundle"',
           ]
