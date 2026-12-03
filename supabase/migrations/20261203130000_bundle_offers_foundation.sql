@@ -114,7 +114,27 @@ begin
   where o.offer_key = p_offer_key
     and o.is_active = true
     and (o.starts_at is null or o.starts_at <= now())
-    and (o.ends_at is null or o.ends_at > now());
+    and (o.ends_at is null or o.ends_at > now())
+    and (
+      (o.gift_mode = 'specific_product' and gift.status = 'active' and gift.stock > 0)
+      or (
+        o.gift_mode in ('surprise_tattoo','gift_collection')
+        and exists (
+          select 1
+          from public.product_collections gift_pc
+          join public.products gift_candidate on gift_candidate.id = gift_pc.product_id
+          where gift_pc.collection_id = o.gift_collection_id
+            and gift_candidate.status = 'active'
+            and gift_candidate.stock > 0
+            and not exists (
+              select 1 from public.bundle_offer_products eligible_gift
+              where eligible_gift.offer_id = o.id
+                and eligible_gift.product_id = gift_candidate.id
+                and eligible_gift.is_enabled = true
+            )
+        )
+      )
+    );
 
   return v_offer;
 end;
