@@ -87,6 +87,11 @@ jobs:
             'id="trust"',
             'id="turnstileWidget"',
             'place-cod-order',
+            'function normalizeExternalBundleUrl()',
+            'function bundleView()',
+            'function bundleOfferMarkup(offer)',
+            '/rest/v1/rpc/get_public_bundle_offer',
+            'path.split("?")[0]==="/bundle"',
           ]
           for item in required:
             assert item in html, f"Missing required storefront feature: {item}"
@@ -109,4 +114,22 @@ jobs:
           for item in required:
             assert item in headers, f"Missing header: {item}"
           print("Cloudflare header checks passed")
+          PY
+      - name: Validate bundle migration and campaign rewrite
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          migration=Path("supabase/migrations/20261203130000_bundle_offers_foundation.sql").read_text()
+          for item in [
+            "create table if not exists public.bundle_offers",
+            "create table if not exists public.bundle_offer_products",
+            "alter table public.bundle_offers enable row level security",
+            "alter table public.bundle_offer_products enable row level security",
+            "create or replace function public.get_public_bundle_offer",
+            "grant execute on function public.get_public_bundle_offer(text) to anon, authenticated",
+          ]:
+            assert item in migration, f"Missing bundle migration requirement: {item}"
+          redirects=Path("_redirects").read_text()
+          assert "/bundle /index.html 200" in redirects, "Bundle route rewrite missing"
+          print("Bundle foundation smoke checks passed")
           PY
