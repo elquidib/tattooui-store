@@ -122,12 +122,14 @@ begin
     raise exception 'One of your selected tattoos is invalid.';
   end;
 
+  select count(distinct selected_id)::integer into v_selected_count
+  from unnest(v_selected_ids) as selected(selected_id);
   if cardinality(v_selected_ids) <> v_expected_count
-     or cardinality(array(select distinct unnest(v_selected_ids))) <> v_expected_count then
+     or v_selected_count <> v_expected_count then
     raise exception 'Duplicate tattoo selections are not allowed.';
   end if;
 
-  if jsonb_typeof(p_items) <> 'array'
+  if coalesce(jsonb_typeof(p_items), '') <> 'array'
      or jsonb_array_length(p_items) <> v_expected_count
      or exists (
        select 1 from jsonb_array_elements(p_items) item
