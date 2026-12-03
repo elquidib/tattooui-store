@@ -604,7 +604,7 @@ async function loadBundleOffers(){
 }
 function renderBundleGiftOptions(){
   $('bundleOfferGiftCollection').innerHTML='<option value="">Choose collection</option>'+collections.filter(c=>c.status==='active').map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
-  $('bundleOfferGiftProduct').innerHTML='<option value="">Choose gift product</option>'+products.filter(p=>p.status==='active'&&Number(p.stock)>0).map(p=>'<option value="'+esc(p.dbId)+'">'+esc(p.name)+' · '+num(p.stock)+' in stock</option>').join('');
+  $('bundleOfferGiftProduct').innerHTML='<option value="">Choose gift product</option>'+products.filter(p=>p.status==='active'&&Number(p.stock)>0).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+num(p.stock)+' in stock</option>').join('');
 }
 function renderBundleOffers(){
   $('bundleOfferRows').innerHTML=bundleOffers.map(o=>{
@@ -616,7 +616,7 @@ function renderBundleOffers(){
 function renderBundleEligibleProducts(){
   const q=($('bundleProductSearch').value||'').trim().toLowerCase();
   const rows=products.filter(p=>p.status==='active'&&Number(p.stock)>0&&String(p.name||'').toLowerCase().includes(q));
-  $('bundleEligibleProducts').innerHTML=rows.map(p=>'<label class="collection-check"><input type="checkbox" '+(selectedBundleEligibleIds.includes(p.dbId)?'checked':'')+' onchange="toggleBundleEligibleProduct(\''+p.dbId+'\',this.checked)"><span>'+esc(p.name)+' <small class="muted">· '+num(p.stock)+' in stock</small></span></label>').join('')||'<p class="muted">No active in-stock products match.</p>';
+  $('bundleEligibleProducts').innerHTML=rows.map(p=>'<label class="collection-check"><input type="checkbox" '+(selectedBundleEligibleIds.includes(p.id)?'checked':'')+' onchange="toggleBundleEligibleProduct(\''+p.id+'\',this.checked)"><span>'+esc(p.name)+' <small class="muted">· '+num(p.stock)+' in stock</small></span></label>').join('')||'<p class="muted">No active in-stock products match.</p>';
 }
 function toggleBundleEligibleProduct(id,checked){
   selectedBundleEligibleIds=checked?[...new Set([...selectedBundleEligibleIds,id])]:selectedBundleEligibleIds.filter(x=>x!==id);
@@ -657,7 +657,7 @@ async function saveBundleOffer(e){
     const count=Number($('bundleOfferCount').value),price=Number($('bundleOfferPrice').value);
     const mode=$('bundleOfferGiftMode').value,collectionId=$('bundleOfferGiftCollection').value||null,productId=$('bundleOfferGiftProduct').value||null;
     const starts=localDT($('bundleOfferStarts').value),ends=localDT($('bundleOfferEnds').value),wantActive=$('bundleOfferActive').checked;
-    const eligible=products.filter(p=>selectedBundleEligibleIds.includes(p.dbId)&&p.status==='active'&&Number(p.stock)>0);
+    const eligible=products.filter(p=>selectedBundleEligibleIds.includes(p.id)&&p.status==='active'&&Number(p.stock)>0);
     if(!/^[A-Za-z0-9_-]{1,64}$/.test(key)||!title||!Number.isInteger(count)||count<1||count>20||!Number.isFinite(price)||price<=0){$('bundleOfferFormMessage').textContent='Enter a valid offer key, title, design count and price.';return}
     if(eligible.length<count){$('bundleOfferFormMessage').textContent='Select at least '+count+' active in-stock tattoo designs.';return}
     if(starts&&ends&&new Date(ends)<=new Date(starts)){$('bundleOfferFormMessage').textContent='End date must be after start date.';return}
@@ -667,11 +667,11 @@ async function saveBundleOffer(e){
     if(wantActive&&['surprise_tattoo','gift_collection'].includes(mode)){
       const [links]=await Promise.all([db.from('product_collections').select('product_id').eq('collection_id',collectionId)]);
       if(links.error)throw links.error;
-      const giftAvailable=products.some(p=>links.data.some(x=>x.product_id===p.dbId)&&p.status==='active'&&Number(p.stock)>0&&!selectedBundleEligibleIds.includes(p.dbId));
+      const giftAvailable=products.some(p=>links.data.some(x=>x.product_id===p.id)&&p.status==='active'&&Number(p.stock)>0&&!selectedBundleEligibleIds.includes(p.id));
       if(!giftAvailable){$('bundleOfferFormMessage').textContent='The gift collection needs at least one active in-stock product outside the eligible tattoo selection.';return}
     }
     if(wantActive&&mode==='specific_product'){
-      const gift=products.find(p=>p.dbId===productId);
+      const gift=products.find(p=>p.id===productId);
       if(!gift||gift.status!=='active'||Number(gift.stock)<1){$('bundleOfferFormMessage').textContent='The chosen gift product is not in stock.';return}
     }
     const payload={offer_key:key,title,subtitle:$('bundleOfferSubtitle').value.trim()||null,required_item_count:count,fixed_price:price,badge:$('bundleOfferBadge').value.trim()||null,sort_order:Number($('bundleOfferSort').value||0),gift_mode:mode,gift_product_id:mode==='specific_product'?productId:null,gift_collection_id:['surprise_tattoo','gift_collection'].includes(mode)?collectionId:null,starts_at:starts,ends_at:ends,is_active:false,updated_at:new Date().toISOString()};
@@ -679,7 +679,7 @@ async function saveBundleOffer(e){
     const saved=editingBundleOfferId?await db.from('bundle_offers').update(payload).eq('id',editingBundleOfferId).select().single():await db.from('bundle_offers').insert(payload).select().single();
     if(saved.error)throw saved.error;const offerId=saved.data.id;
     const removed=await db.from('bundle_offer_products').delete().eq('offer_id',offerId);if(removed.error)throw removed.error;
-    const mapping=await db.from('bundle_offer_products').insert(eligible.map(p=>({offer_id:offerId,product_id:p.dbId,is_enabled:true})));if(mapping.error)throw mapping.error;
+    const mapping=await db.from('bundle_offer_products').insert(eligible.map(p=>({offer_id:offerId,product_id:p.id,is_enabled:true})));if(mapping.error)throw mapping.error;
     if(wantActive){const activated=await db.from('bundle_offers').update({is_active:true}).eq('id',offerId);if(activated.error)throw activated.error}
     $('bundleOfferFormMessage').textContent=wantActive?'Saved and activated.':'Saved as inactive.';
     editingBundleOfferId=null;await loadBundleOffers();
