@@ -9,7 +9,7 @@ ALTER TABLE public.bundle_offers
   );
 
 ALTER TABLE public.orders
-  ADD COLUMN bundle_offer_id uuid REFERENCES public.bundle_offers(id) ON DELETE SET NULL,
+  ADD COLUMN bundle_offer_id uuid REFERENCES public.bundle_offers(id) ON DELETE RESTRICT,
   ADD COLUMN bundle_offer_key text,
   ADD COLUMN bundle_item_count integer CHECK (bundle_item_count IS NULL OR bundle_item_count BETWEEN 1 AND 20);
 ALTER TABLE public.orders
