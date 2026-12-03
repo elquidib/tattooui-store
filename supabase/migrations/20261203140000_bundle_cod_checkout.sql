@@ -268,11 +268,9 @@ BEGIN
       RAISE EXCEPTION 'The bundle gift configuration is invalid.';
     END IF;
 
-    IF v_bundle_gift_id IS NOT NULL THEN
-      v_bundle_index := 0;
-      v_bundle_unit_price := trunc((v_bundle_price / v_bundle_required_count) * 100) / 100;
-      v_bundle_remaining := v_bundle_price;
-    END IF;
+    v_bundle_index := 0;
+    v_bundle_unit_price := trunc((v_bundle_price / v_bundle_required_count) * 100) / 100;
+    v_bundle_remaining := v_bundle_price;
   END IF;
 
   IF v_subtotal >= 160 THEN
