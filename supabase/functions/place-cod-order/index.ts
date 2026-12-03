@@ -11,9 +11,15 @@ const isAllowedOrigin = (origin: string) => {
   if (allowedOrigins.has(origin)) return true;
   try {
     const parsed = new URL(origin);
-    return parsed.protocol === "https:" &&
+    const isPagesPreview =
       parsed.hostname.endsWith(".tattooui-store.pages.dev") &&
       parsed.hostname.length > ".tattooui-store.pages.dev".length;
+    // Cloudflare Worker Preview URL for this development branch:
+    // bundle-development-tattooui-store.<account-subdomain>.workers.dev
+    const isBundleWorkerPreview =
+      parsed.hostname.startsWith("bundle-development-tattooui-store.") &&
+      parsed.hostname.endsWith(".workers.dev");
+    return parsed.protocol === "https:" && (isPagesPreview || isBundleWorkerPreview);
   } catch {
     return false;
   }
