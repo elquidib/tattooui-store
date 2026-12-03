@@ -358,7 +358,7 @@ jobs:
               INTO v_item_sum,v_selected_count,v_gift_count FROM public.order_items WHERE order_id=v_order_id;
             IF v_item_sum <> 159 OR v_selected_count <> 5 OR v_gift_count <> 1 THEN RAISE EXCEPTION 'Bundle line items/gift mismatch'; END IF;
             IF (SELECT stock FROM public.products WHERE id='00000000-0000-0000-0000-000000000001') <> 9 THEN RAISE EXCEPTION 'Selected tattoo stock not deducted'; END IF;
-            IF (SELECT stock FROM public.products WHERE id='00000000-0000-0000-0000-000000000006') <> 9 THEN RAISE EXCEPTION 'Gift stock not deducted'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM public.order_items i JOIN public.products p ON p.id=i.product_id WHERE i.order_id=v_order_id AND i.is_gift AND p.stock=9) THEN RAISE EXCEPTION 'Gift stock not deducted'; END IF;
             PERFORM * FROM public.place_cod_order(
               'Bundle Customer','0612345678','Agadir','Test address',NULL,
               '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000005","quantity":1}]'::jsonb,
