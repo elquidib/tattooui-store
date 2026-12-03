@@ -997,6 +997,10 @@ async function refreshBundleCheckoutOffer(){
 }
 function beginBundleCheckout(){
   if(!activeBundleOffer)return;
+  if(activeBundleOffer.preview_only){
+    toast(currentLanguage==='ar'?'هذه معاينة فقط، ولا يمكن إرسال الطلبات.':currentLanguage==='fr'?'Aperçu uniquement : aucune commande ne sera envoyée.':'Preview only — orders are disabled.');
+    return;
+  }
   const required=Number(activeBundleOffer.required_item_count||0);
   if(selectedBundleProductIds.length!==required){toast(currentLanguage==='ar'?'اختار جميع التصاميم المطلوبة أولاً':currentLanguage==='fr'?'Sélectionnez tous les designs requis':'Select all required designs first');return}
   const context={version:1,offer:activeBundleOffer,selectedProductIds:[...selectedBundleProductIds]};
@@ -1063,6 +1067,24 @@ async function loadBundleOffer(offerKey){
   const requestId=++bundleOfferRequestId;
   if(!offerKey){target.innerHTML=bundleUnavailableMarkup(currentLanguage==="ar"?"رابط العرض غير مكتمل.":currentLanguage==="fr"?"Le lien de l’offre est incomplet.":"The campaign link is missing its offer code.");return}
   target.innerHTML='<div class="bundle-loading">'+(currentLanguage==="ar"?"جارٍ تحميل العرض…":currentLanguage==="fr"?"Chargement de l’offre…":"Loading offer…")+'</div>';
+  // Isolated visual fixture for the Cloudflare Pages preview. It never calls Supabase
+  // and cannot enter checkout; production and ordinary storefront routes are unchanged.
+  if(location.hostname.endsWith(".pages.dev")&&offerKey==="preview"){
+    const demoProducts=(Array.isArray(products)?products:[]).slice(0,8).map(p=>({
+      id:String(p.id),name:p.name||"Tattoo design",
+      image_urls:Array.isArray(p.images)?p.images.map(x=>x?.src).filter(Boolean):[],
+      stock:1,status:"active"
+    }));
+    activeBundleOffer={
+      offer_key:"preview",title:"Build Your Bundle — Preview",
+      description:"Preview the bundle selection experience. This is demo content only.",
+      badge:"PREVIEW ONLY · NO ORDERS",required_item_count:3,fixed_price:199,
+      currency:"MAD",gift_mode:"none",products:demoProducts,preview_only:true
+    };
+    selectedBundleProductIds=restoreBundleDraft(activeBundleOffer);
+    target.innerHTML=bundleOfferMarkup(activeBundleOffer);
+    return;
+  }
   try{
     const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/get_public_bundle_offer",{
       method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},
