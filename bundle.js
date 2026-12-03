@@ -132,7 +132,7 @@
     if(chosen.has(id))chosen.delete(id);
     else if(chosen.size<Number(offer.tattoo_quantity))chosen.add(id);
     else {if(window.toast)window.toast("وصلتي للعدد المطلوب ديال التاتو");return}
-    draft.selected_ids=[...chosen];persist();track(chosen.has(id)?"product_selected":"product_removed",{product_id:id,selected_count:chosen.size,tattoo_quantity:offer.tattoo_quantity});draw();
+    const scrollY=window.scrollY;draft.selected_ids=[...chosen];persist();track(chosen.has(id)?"product_selected":"product_removed",{product_id:id,selected_count:chosen.size,tattoo_quantity:offer.tattoo_quantity});draw();window.scrollTo(0,scrollY);
   }
   function drawReview(root){
     const offer=selectedOffer();const items=selectedProducts();
@@ -167,7 +167,7 @@
     window.scrollTo({top:0,behavior:"instant"});
     setTimeout(()=>window.renderTurnstile?.(),150);
   }
-  function searchFor(value){search=value||"";draw()}
+  function searchFor(value){search=value||"";draw();const input=document.querySelector("#bundle-content .bundle-tools input");if(input){input.focus();input.setSelectionRange(search.length,search.length)}}
   function filterBy(value){activeFilter=value;draw()}
   async function maybePopup(path){
     if(path!=="/" || location.pathname.replace(/\/+$/,"")==="/bundle" || location.hash==="#/checkout")return;
