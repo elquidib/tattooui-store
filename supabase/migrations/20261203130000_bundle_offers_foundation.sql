@@ -38,9 +38,9 @@ create table if not exists public.bundle_offer_products (
 insert into public.bundle_offers
   (offer_key, title, subtitle, required_item_count, fixed_price, badge, gift_mode, is_active, sort_order)
 values
-  ('3', '3 Tattoos', 'Choose any 3 eligible tattoo designs and receive a free gift.', 3, 139, null, 'surprise_tattoo', false, 10),
-  ('5', '5 Tattoos', 'Choose any 5 eligible tattoo designs and receive a free gift.', 5, 159, 'Most Popular · Best Value', 'surprise_tattoo', false, 20),
-  ('7', '7 Tattoos', 'Choose any 7 eligible tattoo designs and receive a free gift.', 7, 199, null, 'surprise_tattoo', false, 30)
+  ('3', 'Pack de 3 tatouages', 'Choisissez 3 designs éligibles et recevez un cadeau offert.', 3, 139, null, 'surprise_tattoo', false, 10),
+  ('5', 'Pack de 5 tatouages', 'Choisissez 5 designs éligibles et recevez un cadeau offert.', 5, 159, 'Most Popular · Best Value', 'surprise_tattoo', false, 20),
+  ('7', 'Pack de 7 tatouages', 'Choisissez 7 designs éligibles et recevez un cadeau offert.', 7, 199, null, 'surprise_tattoo', false, 30)
 on conflict (offer_key) do nothing;
 
 create index if not exists bundle_offers_public_lookup_idx
