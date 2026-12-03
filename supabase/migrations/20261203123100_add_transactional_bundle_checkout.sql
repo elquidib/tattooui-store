@@ -237,11 +237,9 @@ begin
     elsif v_offer.gift_type = 'gift_collection' then
       select p.id, p.name, p.stock, p.status
         into v_gift_product_id, v_gift_name, v_gift_stock, v_gift_status
-      from public.product_collections pc
-      join public.products p on p.id = pc.product_id
-      join public.collections c on c.id = pc.collection_id
-      where pc.collection_id = v_offer.gift_collection_id
-        and c.status = 'active' and p.status = 'active' and p.stock > 0
+      from public.products p
+      where p.id = any(v_gift_collection_product_ids)
+        and p.status = 'active' and p.stock > 0
       order by p.sort_order, p.id
       limit 1;
       if not found then
