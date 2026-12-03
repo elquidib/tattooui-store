@@ -59,16 +59,16 @@
     if(draft)persist();
   }
   function selectedOffer(){return offers.find(o=>o.offer_key===draft?.offer_key)||null;}
-  function products(){
+  function availableProducts(){
     const list=Array.isArray(products)?products:[];
     return list.filter(p=>p && p.dbId && p.status!=="draft" && Number(p.stock??1)>0 && (!eligibleIds || eligibleIds.has(p.dbId)));
   }
   function categories(){
-    return ["الكل",...new Set(products().map(p=>p.cat).filter(Boolean))];
+    return ["الكل",...new Set(availableProducts().map(p=>p.cat).filter(Boolean))];
   }
   function selectedProducts(){
     const ids=new Set(draft?.selected_ids||[]);
-    return products().filter(p=>ids.has(p.dbId));
+    return availableProducts().filter(p=>ids.has(p.dbId));
   }
   function render(){
     const app=$("app"); if(!app)return;
@@ -101,7 +101,7 @@
   }
   function drawSelector(root){
     const offer=selectedOffer(); if(!offer){draft=null;currentStep="offers";draw();return}
-    const list=products(), chosen=new Set(draft.selected_ids||[]), count=chosen.size, needed=Number(offer.tattoo_quantity);
+    const list=availableProducts(), chosen=new Set(draft.selected_ids||[]), count=chosen.size, needed=Number(offer.tattoo_quantity);
     const cats=categories();
     const visible=list.filter(p=>(activeFilter==="الكل"||p.cat===activeFilter)&&(!search||[p.name,p.cat,...(p.tags||[])].join(" ").toLowerCase().includes(search.toLowerCase())));
     root.innerHTML='<div class="bundle-progress-head"><button class="bundle-back" onclick="window.TATTOOUIBundle.backToOffers()">← الباقات</button><span class="bundle-kicker">المرحلة 1 من 2</span></div><section class="bundle-intro compact"><span class="bundle-kicker">'+esc(offer.name)+'</span><h1>اختار التاتو اللي عجبوك</h1><p>اختار '+needed+' تصاميم بالضبط، وتقدر تبدل اختيارك قبل ما تكمل.</p></section><div class="bundle-counter"><div><b>'+count+' / '+needed+'</b><span>'+(count===needed?"كملتي الباقة ديالك! 🎉":"باقي ليك "+(needed-count)+" باش تكمل الباقة")+'</span></div><strong>'+money(offer.bundle_price)+'</strong><div class="bundle-progress"><i style="width:'+Math.min(100,count/needed*100)+'%"></i></div></div><div class="bundle-tools"><input aria-label="بحث" placeholder="قلب على تاتو..." value="'+esc(search)+'" oninput="window.TATTOOUIBundle.search(this.value)"><div class="bundle-filters">'+cats.map(c=>'<button class="bundle-chip '+(c===activeFilter?'active':'')+'" onclick="window.TATTOOUIBundle.filter(\''+esc(c)+'\')">'+esc(c)+'</button>').join("")+'</div></div><div class="bundle-products">'+(visible.length?visible.map(p=>'<button class="bundle-product '+(chosen.has(p.dbId)?'selected':'')+'" onclick="window.TATTOOUIBundle.toggle(\''+p.dbId+'\')"><span class="bundle-product-image"><img src="'+esc(p.images?.[0]?.src||"")+'" alt="'+esc(p.name)+'" loading="lazy">'+(chosen.has(p.dbId)?'<i>✓</i>':'')+'</span><span class="bundle-product-name">'+esc(p.name)+'</span><small>'+money(p.price)+'</small></button>').join(""):'<div class="bundle-no-results">ما لقينا حتى تصميم بهاد البحث.</div>')+'</div><div class="bundle-sticky"><div><b>'+count+' / '+needed+'</b><span>'+money(offer.bundle_price)+'</span></div><button class="bundle-btn" '+(count!==needed?'disabled':'')+' onclick="window.TATTOOUIBundle.review()">كمّل الطلب ديالك</button></div>';
