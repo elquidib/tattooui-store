@@ -196,7 +196,7 @@ Deno.serve(async (req) => {
               : [],
             content_type: "product",
             num_items: Array.isArray(order.p_items)
-              ? order.p_items.reduce((sum: number, item: any) => sum + Number(item?.quantity || 0) + (item?.bundle_offer ? 1 : 0), 0)
+              ? order.p_items.reduce((sum: number, item: any) => sum + Number(item?.quantity || 0), 0)
               : 0,
             order_id: String(result.order_number || ""),
           },
