@@ -1,0 +1,88 @@
+(function(){
+  let offers=[], links=[];
+  const $=id=>document.getElementById(id);
+  const money=v=>Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2});
+  function localDate(v){if(!v)return '';const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+  function toggleEligibility(){ $('bundleEligibilityBox').classList.toggle('hidden',$('bundleAllProducts').checked); }
+  function toggleGift(){ $('bundleGiftFields').classList.toggle('hidden',!$('bundleGiftEnabled').checked); toggleGiftType(); }
+  function toggleGiftType(){ $('bundleGiftProductWrap').classList.toggle('hidden',$('bundleGiftType').value!=='specific_product'); }
+  function renderProducts(selected){
+    const ids=new Set(selected||[]);
+    $('bundleEligibleProducts').innerHTML=(products||[]).filter(p=>p.status==='active').map(p=>'<label class="collection-check"><input type="checkbox" value="'+p.id+'" '+(ids.has(p.id)?'checked':'')+'> <span>'+esc(p.name)+'</span></label>').join('');
+    $('bundleGiftProduct').innerHTML='<option value="">Select a gift product</option>'+(products||[]).filter(p=>p.status==='active').map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+money(p.price)+' DH · stock '+p.stock+'</option>').join('');
+  }
+  function reset(){
+    $('bundleEditorTitle').textContent='Add bundle offer';$('bundleOfferId').value='';$('bundleOfferKey').value='';$('bundleOfferName').value='';
+    $('bundleOfferQty').value=5;$('bundleOfferPrice').value=159;$('bundleOfferBadge').value='';$('bundleOfferSort').value=offers.length+1;
+    $('bundleOfferDescription').value='';$('bundleOfferEnabled').checked=false;$('bundleOfferFeatured').checked=false;$('bundleAllProducts').checked=true;
+    $('bundleGiftEnabled').checked=false;$('bundleGiftType').value='surprise_tattoo';$('bundleGiftProduct').value='';$('bundleGiftName').value='';
+    $('bundleGiftMessage').value='هدية مجانية مع الباقة ديالك';$('bundleOfferStarts').value='';$('bundleOfferEnds').value='';
+    $('bundleEditorMessage').textContent='';renderProducts([]);toggleEligibility();toggleGift();
+  }
+  async function load(){
+    const [or,lr,sr]=await Promise.all([
+      db.from('bundle_offers').select('*').order('sort_order',{ascending:true}),
+      db.from('bundle_offer_products').select('*'),
+      db.from('bundle_settings').select('*').eq('id',true).maybeSingle()
+    ]);
+    if(or.error){$('bundleListMessage').textContent=or.error.message;return}
+    offers=or.data||[];links=lr.data||[];
+    $('bundleOfferRows').innerHTML=offers.length?offers.map(o=>'<tr><td><b>'+esc(o.name)+'</b><div class="muted">'+esc(o.offer_key)+'</div></td><td>'+o.tattoo_quantity+'</td><td>'+money(o.bundle_price)+' DH</td><td>'+(o.gift_enabled?'Yes':'No')+'</td><td><span class="badge">'+(o.enabled?'Active':'Disabled')+'</span></td><td><button type="button" class="secondary" onclick="editBundleOffer(\''+o.id+'\')">Edit</button></td></tr>').join(''):'<tr><td colspan="6">No offers yet.</td></tr>';
+    if(lr.error)$('bundleListMessage').textContent=lr.error.message;
+    const s=sr.data||{};
+    $('bundlePopupEnabled').checked=!!s.popup_enabled;$('bundlePopupDelay').value=s.popup_delay_seconds??8;
+    $('bundlePopupCooldown').value=s.popup_cooldown_days??7;$('bundlePopupTitle').value=s.popup_title||'عرض خاص من Tattooui';
+    $('bundlePopupMessage').value=s.popup_message||'';$('bundleBannerEnabled').checked=!!s.homepage_banner_enabled;
+    $('bundleBannerText').value=s.homepage_banner_text||'';
+  }
+  function edit(id){
+    const o=offers.find(x=>x.id===id);if(!o)return;
+    $('bundleEditorTitle').textContent='Edit bundle offer';$('bundleOfferId').value=o.id;$('bundleOfferKey').value=o.offer_key;
+    $('bundleOfferName').value=o.name;$('bundleOfferQty').value=o.tattoo_quantity;$('bundleOfferPrice').value=o.bundle_price;
+    $('bundleOfferBadge').value=o.badge||'';$('bundleOfferSort').value=o.sort_order;$('bundleOfferDescription').value=o.description||'';
+    $('bundleOfferEnabled').checked=!!o.enabled;$('bundleOfferFeatured').checked=!!o.is_featured;$('bundleAllProducts').checked=!!o.all_active_products;
+    $('bundleGiftEnabled').checked=!!o.gift_enabled;$('bundleGiftType').value=o.gift_type||'surprise_tattoo';
+    $('bundleGiftName').value=o.gift_name||'';$('bundleGiftMessage').value=o.gift_message||'';
+    $('bundleOfferStarts').value=localDate(o.starts_at);$('bundleOfferEnds').value=localDate(o.ends_at);
+    renderProducts(links.filter(x=>x.offer_id===id).map(x=>x.product_id));$('bundleGiftProduct').value=o.gift_product_id||'';
+    toggleEligibility();toggleGift();
+  }
+  async function save(){
+    const id=$('bundleOfferId').value,key=$('bundleOfferKey').value.trim(),name=$('bundleOfferName').value.trim();
+    const qty=Number($('bundleOfferQty').value),price=Number($('bundleOfferPrice').value),all=$('bundleAllProducts').checked;
+    const selected=[...$('bundleEligibleProducts').querySelectorAll('input:checked')].map(x=>x.value);
+    const enabled=$('bundleGiftEnabled').checked,type=$('bundleGiftType').value,giftProduct=$('bundleGiftProduct').value||null;
+    const msg=$('bundleEditorMessage');msg.className='hint';msg.textContent='';
+    if(!/^[a-z0-9-]{2,50}$/.test(key)||!name||!Number.isInteger(qty)||qty<1||qty>20||!Number.isFinite(price)||price<0){msg.textContent='Check the key, name, quantity and price.';return}
+    if(!all&&!selected.length){msg.textContent='Choose eligible tattoos or enable all active products.';return}
+    if(enabled&&type==='specific_product'&&!giftProduct){msg.textContent='Choose a gift product.';return}
+    const start=$('bundleOfferStarts').value?new Date($('bundleOfferStarts').value).toISOString():null;
+    const end=$('bundleOfferEnds').value?new Date($('bundleOfferEnds').value).toISOString():null;
+    if(start&&end&&new Date(end)<=new Date(start)){msg.textContent='End date must be after start date.';return}
+    const payload={offer_key:key,name,description:$('bundleOfferDescription').value.trim(),tattoo_quantity:qty,bundle_price:price,
+      badge:$('bundleOfferBadge').value.trim()||null,is_featured:$('bundleOfferFeatured').checked,enabled,
+      all_active_products:all,gift_enabled:enabled,gift_type:enabled?type:null,
+      gift_product_id:enabled&&type==='specific_product'?giftProduct:null,gift_name:$('bundleGiftName').value.trim()||null,
+      gift_message:$('bundleGiftMessage').value.trim(),starts_at:start,ends_at:end,
+      sort_order:Number($('bundleOfferSort').value)||0,updated_at:new Date().toISOString()};
+    const result=id?await db.from('bundle_offers').update(payload).eq('id',id).select().single():await db.from('bundle_offers').insert(payload).select().single();
+    if(result.error){msg.textContent=result.error.message;return}
+    const offerId=result.data.id;
+    const del=await db.from('bundle_offer_products').delete().eq('offer_id',offerId);
+    if(del.error){msg.textContent=del.error.message;return}
+    if(!all){const ins=await db.from('bundle_offer_products').insert(selected.map(product_id=>({offer_id:offerId,product_id})));if(ins.error){msg.textContent=ins.error.message;return}}
+    msg.className='success';msg.textContent='Offer saved. '+(enabled?'Gift enabled. ':'')+(payload.enabled?'Offer active.':'Offer disabled.');
+    await load();
+  }
+  async function saveSettings(){
+    const payload={id:true,popup_enabled:$('bundlePopupEnabled').checked,popup_delay_seconds:Number($('bundlePopupDelay').value)||8,
+      popup_cooldown_days:Number($('bundlePopupCooldown').value)||7,popup_title:$('bundlePopupTitle').value.trim(),
+      popup_message:$('bundlePopupMessage').value.trim(),homepage_banner_enabled:$('bundleBannerEnabled').checked,
+      homepage_banner_text:$('bundleBannerText').value.trim(),updated_at:new Date().toISOString()};
+    const r=await db.from('bundle_settings').upsert(payload,{onConflict:'id'});
+    $('bundleSettingsMessage').className=r.error?'error':'success';$('bundleSettingsMessage').textContent=r.error?r.error.message:'Promotion settings saved.';
+  }
+  window.loadBundleOffers=load;window.newBundleOffer=reset;window.editBundleOffer=edit;
+  window.saveBundleOffer=save;window.saveBundleSettings=saveSettings;
+  window.toggleBundleEligibility=toggleEligibility;window.toggleBundleGift=toggleGift;window.toggleBundleGiftType=toggleGiftType;
+})();
