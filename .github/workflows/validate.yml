@@ -332,6 +332,9 @@ jobs:
           UPDATE public.collections SET status='inactive' WHERE id='00000000-0000-0000-0000-000000000099';
           DO $giftcollection$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Offer must be hidden when its gift collection is inactive'; END IF; END $giftcollection$;
           UPDATE public.collections SET status='active' WHERE id='00000000-0000-0000-0000-000000000099';
+          UPDATE public.products SET stock=0 WHERE id='00000000-0000-0000-0000-000000000001';
+          DO $eligiblecount$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Offer must be hidden when too few eligible tattoos are in stock'; END IF; END $eligiblecount$;
+          UPDATE public.products SET stock=10 WHERE id='00000000-0000-0000-0000-000000000001';
           SET ROLE service_role;
           DO $bundleorder$
           DECLARE
