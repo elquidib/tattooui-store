@@ -651,7 +651,7 @@ function editBundleOffer(id){
   $('bundleOfferFormMessage').textContent='';renderBundleEligibleProducts();updateBundleGiftFields();
 }
 async function saveBundleOffer(e){
-  e.preventDefault();const btn=$('#bundleOfferForm button[type="submit"]');setButtonBusy(btn,true,'Saving...');
+  e.preventDefault();const btn=$('bundleOfferForm').querySelector('button[type="submit"]');setButtonBusy(btn,true,'Saving...');
   try{
     const key=$('bundleOfferKey').value.trim(),title=$('bundleOfferTitle').value.trim();
     const count=Number($('bundleOfferCount').value),price=Number($('bundleOfferPrice').value);
