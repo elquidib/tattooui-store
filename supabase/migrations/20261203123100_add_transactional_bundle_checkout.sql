@@ -133,6 +133,14 @@ begin
     raise exception 'One of the selected tattoos is not included in this offer.';
   end if;
 
+  -- Lock selected tattoos and a configured gift together in stable ID order before
+  -- the base COD routine locks its selected items. This avoids cross-order gift/tattoo deadlocks.
+  perform 1
+  from public.products p
+  where p.id = any(array_append(v_selected_ids, v_offer.gift_product_id))
+  order by p.id
+  for update;
+
   -- Existing COD function performs authoritative product, stock, phone, customer,
   -- idempotency, rate-limit, and order-item checks under row locks.
   select * into v_base
