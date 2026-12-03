@@ -116,6 +116,15 @@ begin
     and (o.starts_at is null or o.starts_at <= now())
     and (o.ends_at is null or o.ends_at > now())
     and (
+      select count(*)
+      from public.bundle_offer_products eligible_count
+      join public.products available_tattoo on available_tattoo.id = eligible_count.product_id
+      where eligible_count.offer_id = o.id
+        and eligible_count.is_enabled = true
+        and available_tattoo.status = 'active'
+        and available_tattoo.stock > 0
+    ) >= o.required_item_count
+    and (
       (o.gift_mode = 'specific_product'
         and gift.status = 'active'
         and gift.stock > 0
