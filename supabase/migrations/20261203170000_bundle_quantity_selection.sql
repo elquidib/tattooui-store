@@ -153,6 +153,7 @@ BEGIN
     IF v_bundle_index <> v_bundle_required_count THEN
       RAISE EXCEPTION 'Please select exactly % tattoos in total for this bundle.', v_bundle_required_count;
     END IF;
+  END IF;
 
   SELECT coalesce(s.shipping_fee,35) INTO v_shipping
   FROM public.site_settings s WHERE s.id = true;
