@@ -110,9 +110,11 @@ Enable RLS on new tables. Do not grant direct anonymous writes. Public offer rea
 - [x] No-cost workflow selected; no Supabase branch created.
 - [x] Gate 1 storefront route, offer landing page, safe public-read migration, and Cloudflare Pages rewrite staged on the development branch.
 - [x] Gate 2 distinct product selection, exact-count limit, responsive selection grid, and offer-specific local draft persistence staged on the development branch.
-- [ ] Gate 1/2 runtime verification against a configured offer in an isolated environment (migration is not applied to production; no active offer has been seeded).
-- [ ] Gate 3 secure COD integration.
-- [ ] Gate 4 implementation.
+- [ ] Gate 1/2 runtime verification against a configured offer in an isolated environment (the migrations are not applied to production; the seeded development offers remain disabled).
+- [x] Gate 3 secure COD implementation staged: the canonical RPC validates offer status/window, exact distinct eligible products, stock under row locks, fixed server-side price, shipping threshold, gift inventory, and idempotency; order attribution and gift line items are recorded. The legacy 8-argument COD RPC remains as a wrapper for normal checkout.
+- [x] Edge Function passes the optional offer key through the existing Turnstile-protected COD endpoint; bundle checkout revalidates the active offer and selected products before checkout.
+- [ ] Gate 3 live preview verification and production release (no production migration or Edge Function deployment has occurred).
+- [ ] Gate 4 admin offer management and bundle-aware order details.
 - [ ] Gate 5 and release verification.
 
-Current implementation note: the campaign route and selection UI are committed on `bundle-development`, and GitHub Actions syntax/smoke checks pass. The migration is not applied to production and no offer record exists yet, so a live campaign link is not ready. This file is an implementation contract, not evidence that any feature is live.
+Current implementation note: Gates 1–3 are staged on `bundle-development`. GitHub Actions checks storefront/admin JavaScript and applies both migrations to a disposable PostgreSQL 17 database, then tests public offer reads, fixed-price COD, shipping, inventory deductions, gift selection, idempotency, and legacy COD compatibility. Production Supabase and the live Edge Function remain unchanged; the development offers are disabled by default. Cloudflare preview and real browser/device testing remain outstanding. This file is an implementation contract, not evidence that any feature is live.
