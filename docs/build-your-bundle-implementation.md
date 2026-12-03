@@ -19,6 +19,14 @@
 - Current delivery configuration observed in production: 35 DH; free delivery at 160 DH.
 - Product groupings are represented through existing tags/collections, not a dedicated product-category column.
 
+## Agreed offer configuration
+
+- Offer key `3`: 3 tattoos for 139 DH.
+- Offer key `5`: 5 tattoos for 159 DH, badge `Most Popular · Best Value`.
+- Offer key `7`: 7 tattoos for 199 DH.
+- Each offer includes a free gift. Gift mode and the specific product/collection are configurable; no gift inventory or eligible tattoo list is guessed or seeded.
+- All three offers are seeded with `is_active=false`. They must remain disabled until eligible products and gift inventory are configured, admin controls exist, and the COD journey passes preview tests.
+
 ## Product behavior
 
 A customer opens a campaign URL such as `/bundle?offer=5`, sees the active offer loaded from database configuration, and chooses exactly the configured number of distinct eligible active tattoo products. The bundle selection is separate from the ordinary cart and survives refresh. The offer price and gift are displayed from the same server-owned offer configuration that checkout validates.
