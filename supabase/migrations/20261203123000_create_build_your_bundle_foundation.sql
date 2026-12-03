@@ -154,6 +154,11 @@ create policy "admin manage bundle offer products"
     where p.id = (select auth.uid()) and p.role = 'admin'
   ));
 
+drop policy if exists "public read bundle promotion settings" on public.bundle_settings;
+create policy "public read bundle promotion settings"
+  on public.bundle_settings for select to anon
+  using (true);
+
 drop policy if exists "admin manage bundle settings" on public.bundle_settings;
 create policy "admin manage bundle settings"
   on public.bundle_settings for all to authenticated
@@ -177,4 +182,5 @@ create policy "admin read bundle events"
 grant select on public.bundle_offers, public.bundle_offer_products to anon, authenticated;
 grant select, insert, update, delete on public.bundle_offers, public.bundle_offer_products, public.bundle_settings to authenticated;
 grant select on public.bundle_settings, public.bundle_events to authenticated;
+grant select on public.bundle_settings to anon;
 grant select, insert on public.bundle_events to service_role;
