@@ -459,9 +459,7 @@ EXCEPTION
     END IF;
     RAISE;
 END;
-$function$
-
-
+$function$;
 
 -- Keep the legacy 8-argument RPC callable for existing clients. It delegates
 -- to the single canonical implementation with no bundle offer.
