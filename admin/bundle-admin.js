@@ -34,7 +34,7 @@
     $('bundlePopupEnabled').checked=!!s.popup_enabled;$('bundlePopupDelay').value=s.popup_delay_seconds??8;
     $('bundlePopupCooldown').value=s.popup_cooldown_days??7;$('bundlePopupTitle').value=s.popup_title||'عرض خاص من Tattooui';
     $('bundlePopupMessage').value=s.popup_message||'';$('bundleBannerEnabled').checked=!!s.homepage_banner_enabled;
-    $('bundleBannerText').value=s.homepage_banner_text||'';
+    $('bundleBannerText').value=s.homepage_banner_text||'';$('bundleUpgradeEnabled').checked=s.upgrade_enabled!==false;
     const events=er.data||[];
     const count=name=>events.filter(x=>x.event_name===name).length;
     const visits=new Set(events.filter(x=>x.event_name==='landing_view').map(x=>x.session_id)).size;
@@ -91,7 +91,7 @@
     const payload={id:true,popup_enabled:$('bundlePopupEnabled').checked,popup_delay_seconds:Number($('bundlePopupDelay').value)||8,
       popup_cooldown_days:Number($('bundlePopupCooldown').value)||7,popup_title:$('bundlePopupTitle').value.trim(),
       popup_message:$('bundlePopupMessage').value.trim(),homepage_banner_enabled:$('bundleBannerEnabled').checked,
-      homepage_banner_text:$('bundleBannerText').value.trim(),updated_at:new Date().toISOString()};
+      homepage_banner_text:$('bundleBannerText').value.trim(),upgrade_enabled:$('bundleUpgradeEnabled').checked,updated_at:new Date().toISOString()};
     const r=await db.from('bundle_settings').upsert(payload,{onConflict:'id'});
     $('bundleSettingsMessage').className=r.error?'error':'success';$('bundleSettingsMessage').textContent=r.error?r.error.message:'Promotion settings saved.';
   }
