@@ -145,9 +145,9 @@ jobs:
             "create or replace function public.get_public_bundle_offer",
             "gift_collection_id uuid references public.collections(id)",
             "gift_mode text not null default 'surprise_tattoo'",
-            "('3', '3 Tattoos',",
-            "('5', '5 Tattoos',",
-            "('7', '7 Tattoos',",
+            "('3', 'Pack de 3 tatouages',",
+            "('5', 'Pack de 5 tatouages',",
+            "('7', 'Pack de 7 tatouages',",
             "'Most Popular · Best Value'",
             "grant execute on function public.get_public_bundle_offer(text) to anon, authenticated",
           ]:
