@@ -7,9 +7,21 @@ const allowedOrigins = new Set([
   "https://tattooui-store.pages.dev",
 ]);
 
+const isAllowedOrigin = (origin: string) => {
+  if (allowedOrigins.has(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === "https:" &&
+      parsed.hostname.endsWith(".tattooui-store.pages.dev") &&
+      parsed.hostname.length > ".tattooui-store.pages.dev".length;
+  } catch {
+    return false;
+  }
+};
+
 const getCorsHeaders = (req: Request) => {
   const origin = req.headers.get("Origin") || "";
-  const allowOrigin = allowedOrigins.has(origin) ? origin : "";
+  const allowOrigin = isAllowedOrigin(origin) ? origin : "";
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -33,7 +45,7 @@ function normalizeMoroccanPhone(value: unknown): string {
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin") || "";
-  if (origin && !allowedOrigins.has(origin)) {
+  if (origin && !isAllowedOrigin(origin)) {
     return new Response(JSON.stringify({ error: "Origin not allowed." }), {
       status: 403,
       headers: { "Content-Type": "application/json", "Vary": "Origin" },
@@ -115,6 +127,10 @@ Deno.serve(async (req) => {
     String(order.p_idempotency_key || "").trim().length > 100
   ) {
     return json(req, { error: "Invalid order request." }, 400);
+  }
+
+  if (order.p_bundle_offer_key != null && !/^[a-zA-Z0-9_-]{1,64}$/.test(String(order.p_bundle_offer_key))) {
+    return json(req, { error: "Invalid bundle offer." }, 400);
   }
 
   const normalizedPhone = normalizeMoroccanPhone(order.p_phone);
