@@ -187,3 +187,4 @@ grant select, insert, update, delete on public.bundle_offers, public.bundle_offe
 grant select on public.bundle_settings, public.bundle_events to authenticated;
 grant select on public.bundle_settings to anon;
 grant select, insert on public.bundle_events to service_role;
+grant usage, select on sequence public.bundle_events_id_seq to service_role;
