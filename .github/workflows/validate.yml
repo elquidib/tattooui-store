@@ -422,7 +422,7 @@ jobs:
           END $invalidcount$;
           RESET ROLE;
           SET ROLE service_role;
-          DO $
+          DO $normaldelivery$
           DECLARE v_subtotal numeric; v_shipping numeric; v_total numeric;
           BEGIN
             SELECT x.subtotal,x.shipping,x.total INTO v_subtotal,v_shipping,v_total
@@ -440,7 +440,7 @@ jobs:
               'regular-above-threshold-key-0001',NULL
             ) x;
             IF v_subtotal <> 198 OR v_shipping <> 0 OR v_total <> 198 THEN RAISE EXCEPTION 'Normal checkout at or above 160 DH must be free: %, %, %',v_subtotal,v_shipping,v_total; END IF;
-          END $;
+          END $normaldelivery$;
           RESET ROLE;
           UPDATE public.bundle_offers SET is_active=false WHERE offer_key='5';
           DO $$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Inactive offer must not be public'; END IF; END $$;
