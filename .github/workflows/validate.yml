@@ -284,7 +284,9 @@ jobs:
             ('00000000-0000-0000-0000-000000000003','Tattoo 3',99,10,'active',3,ARRAY[]::text[],ARRAY['tattoo']),
             ('00000000-0000-0000-0000-000000000004','Tattoo 4',99,10,'active',4,ARRAY[]::text[],ARRAY['tattoo']),
             ('00000000-0000-0000-0000-000000000005','Tattoo 5',99,10,'active',5,ARRAY[]::text[],ARRAY['tattoo']),
-            ('00000000-0000-0000-0000-000000000006','Gift Tattoo',99,10,'active',6,ARRAY[]::text[],ARRAY['gift']);
+            ('00000000-0000-0000-0000-000000000006','Gift Tattoo',99,10,'active',6,ARRAY[]::text[],ARRAY['gift']),
+            ('00000000-0000-0000-0000-000000000007','Tattoo 7',99,10,'active',7,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000008','Gift Tattoo 2',99,10,'active',8,ARRAY[]::text[],ARRAY['gift']);
           INSERT INTO public.bundle_offer_products(offer_id,product_id)
             SELECT o.id,p.id FROM public.bundle_offers o CROSS JOIN public.products p
             WHERE o.offer_key='5' AND p.id IN (
@@ -293,8 +295,25 @@ jobs:
               '00000000-0000-0000-0000-000000000005'
             );
           INSERT INTO public.product_collections(product_id,collection_id)
-            VALUES('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000099');
-          UPDATE public.bundle_offers SET is_active=true,gift_collection_id='00000000-0000-0000-0000-000000000099' WHERE offer_key='5';
+            VALUES
+              ('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000099'),
+              ('00000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000099');
+          INSERT INTO public.bundle_offer_products(offer_id,product_id)
+            SELECT o.id,p.id FROM public.bundle_offers o CROSS JOIN public.products p
+            WHERE o.offer_key='3' AND p.id IN (
+              '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',
+              '00000000-0000-0000-0000-000000000003'
+            );
+          INSERT INTO public.bundle_offer_products(offer_id,product_id)
+            SELECT o.id,p.id FROM public.bundle_offers o CROSS JOIN public.products p
+            WHERE o.offer_key='7' AND p.id IN (
+              '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',
+              '00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004',
+              '00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000006',
+              '00000000-0000-0000-0000-000000000007'
+            );
+
+          UPDATE public.bundle_offers SET is_active=true,gift_collection_id='00000000-0000-0000-0000-000000000099' WHERE offer_key IN ('3','5','7');
           SET ROLE anon;
           DO $$
           DECLARE payload jsonb;
@@ -348,7 +367,37 @@ jobs:
             IF (SELECT count(*) FROM public.orders WHERE idempotency_key='bundle-test-idempotency-key-0001') <> 1 THEN RAISE EXCEPTION 'Bundle idempotency failed'; END IF;
             IF (SELECT stock FROM public.products WHERE id='00000000-0000-0000-0000-000000000001') <> 9 THEN RAISE EXCEPTION 'Duplicate request deducted stock twice'; END IF;
           END $bundleorder$;
-          DO $$
+          DO $bundleprice$
+          DECLARE
+            v_order_id uuid;
+            v_subtotal numeric;
+            v_shipping numeric;
+            v_total numeric;
+            v_line_sum numeric;
+          BEGIN
+            SELECT x.order_id,x.subtotal,x.shipping,x.total INTO v_order_id,v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Three Pack Customer','0612345679','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1}]'::jsonb,
+              'bundle-three-idempotency-key-0001',NULL,'3'
+            ) x;
+            SELECT coalesce(sum(line_total),0) INTO v_line_sum FROM public.order_items WHERE order_id=v_order_id;
+            IF v_subtotal <> 139 OR v_shipping <> 35 OR v_total <> 174 OR v_line_sum <> 139 THEN
+              RAISE EXCEPTION '3-pack price allocation mismatch: %, %, %, %',v_subtotal,v_shipping,v_total,v_line_sum;
+            END IF;
+
+            SELECT x.order_id,x.subtotal,x.shipping,x.total INTO v_order_id,v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Seven Pack Customer','0612345680','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000005","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000006","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000007","quantity":1}]'::jsonb,
+              'bundle-seven-idempotency-key-0001',NULL,'7'
+            ) x;
+            SELECT coalesce(sum(line_total),0) INTO v_line_sum FROM public.order_items WHERE order_id=v_order_id;
+            IF v_subtotal <> 199 OR v_shipping <> 0 OR v_total <> 199 OR v_line_sum <> 199 THEN
+              RAISE EXCEPTION '7-pack price allocation mismatch: %, %, %, %',v_subtotal,v_shipping,v_total,v_line_sum;
+            END IF;
+          END $bundleprice$;
+          DO $
           BEGIN
             BEGIN
               PERFORM * FROM public.place_cod_order(
