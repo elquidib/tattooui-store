@@ -1018,7 +1018,7 @@ function beginBundleCheckout(){
     return;
   }
   const required=Number(activeBundleOffer.required_item_count||0);
-  if(selectedBundleProductIds.length!==required){toast(currentLanguage==='ar'?'اختار جميع التصاميم المطلوبة أولاً':currentLanguage==='fr'?'Sélectionnez tous les designs requis':'Select all required designs first');return}
+  if(selectedBundleProductIds.length!==required){toast(currentLanguage==='ar'?'كمّل عدد الوشوم المطلوب أولاً':currentLanguage==='fr'?'Sélectionnez tous les designs requis':'Select all required designs first');return}
   const context={version:1,offer:activeBundleOffer,selectedProductIds:[...selectedBundleProductIds]};
   sessionStorage.setItem('tattooui-bundle-checkout-v1',JSON.stringify(context));
   if(!restoreBundleCheckoutCart()){sessionStorage.removeItem('tattooui-bundle-checkout-v1');toast(currentLanguage==='ar'?'تعذر تحميل بعض التصاميم. حدّث الصفحة وحاول مجدداً.':currentLanguage==='fr'?'Certains designs ne sont plus disponibles. Actualisez la page.':'Some designs are no longer available. Refresh and try again.');return}
