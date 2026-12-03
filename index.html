@@ -984,7 +984,7 @@ function bundleOfferMarkup(offer){
   const selected=selectedBundleProductIds.length;
   const itemLabel=ar?"تصاميم متاحة":fr?"designs disponibles":"available designs";
   const priceLabel=ar?"سعر الباقة":fr?"Prix du pack":"Bundle price";
-  const gift=offer.gift_product&&offer.gift_product.name?'<div class="bundle-gift"><span>✦</span><div><b>'+(ar?'هدية مع العرض':fr?'Un cadeau avec votre pack':'A gift with your bundle')+'</b><small>'+esc(offer.gift_product.name)+'</small></div></div>':'';
+  const gift=offer.gift_mode&&offer.gift_mode!=="none"?'<div class="bundle-gift"><span>✦</span><div><b>'+(ar?'هدية مجانية مع العرض':fr?'Cadeau offert avec le pack':'Free gift included')+'</b><small>'+esc(offer.gift_product?.name||(offer.gift_collection?.name?(ar?'هدية مفاجأة من المجموعة':fr?'Surprise de la collection':'Surprise gift from '+offer.gift_collection.name):(ar?'وشم مفاجأة':fr?'Tatouage surprise':'Surprise tattoo')))+'</small></div></div>':'';
   const cards=eligible.map(p=>{
     const id=String(p.id),isSelected=selectedBundleProductIds.includes(id);
     const image=Array.isArray(p.image_urls)&&p.image_urls.length?String(p.image_urls[0]):"";
