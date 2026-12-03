@@ -4,6 +4,7 @@
   const $ = (id) => document.getElementById(id);
   let offers = [];
   let eligibleIds = null;
+  let promoSettings = null;
   let activeFilter = "الكل";
   let search = "";
   let currentStep = "offers";
@@ -153,6 +154,38 @@
   }
   function searchFor(value){search=value||"";draw()}
   function filterBy(value){activeFilter=value;draw()}
+  async function maybePopup(path){
+    if(path!=="/" || location.pathname.replace(/\\/+$/,"")==="/bundle" || location.hash==="#/checkout")return;
+    if(sessionStorage.getItem("tattooui-bundle-popup-shown"))return;
+    try{
+      if(!promoSettings){
+        const rows=await window.supabaseRest("bundle_settings?select=popup_enabled,popup_delay_seconds,popup_cooldown_days,popup_title,popup_message&id=eq.true&limit=1");
+        promoSettings=rows?.[0]||null;
+      }
+      if(!promoSettings?.popup_enabled)return;
+      const cooldown=Math.max(1,Number(promoSettings.popup_cooldown_days)||7)*86400000;
+      const dismissed=Number(localStorage.getItem("tattooui-bundle-popup-dismissed-at")||0);
+      if(dismissed && Date.now()-dismissed<cooldown)return;
+      const active=await window.supabaseRest("bundle_offers?select=offer_key,is_featured&enabled=eq.true&order=sort_order.asc");
+      if(!Array.isArray(active)||!active.length)return;
+      const offer=active.find(x=>x.is_featured)||active[0];
+      sessionStorage.setItem("tattooui-bundle-popup-shown","1");
+      const expectedHash=location.hash;
+      setTimeout(()=>{
+        const current=location.hash.replace(/^#/,"")||"/";
+        if(current!=="/" || document.getElementById("bundlePromoOverlay"))return;
+        const overlay=document.createElement("div");
+        overlay.id="bundlePromoOverlay";overlay.className="bundle-promo-overlay";
+        overlay.innerHTML='<div class="bundle-promo-dialog" role="dialog" aria-modal="true" aria-labelledby="bundlePromoTitle"><button class="bundle-promo-close" type="button" aria-label="إغلاق" onclick="window.TATTOOUIBundle.dismissPopup()">×</button><span class="bundle-kicker">TATTO✦OUI</span><h2 id="bundlePromoTitle">'+esc(promoSettings.popup_title||"عرض خاص من Tattooui")+'</h2><p>'+esc(promoSettings.popup_message||"اختار الباقة ديالك، واختار التاتو اللي عجبوك.")+'</p><a class="bundle-btn" href="/bundle?offer='+encodeURIComponent(offer.offer_key)+'">شوف الباقات</a></div>';
+        overlay.addEventListener("click",e=>{if(e.target===overlay)dismissPopup()});
+        document.body.appendChild(overlay);
+      },Math.max(3,Math.min(120,Number(promoSettings.popup_delay_seconds)||8))*1000);
+    }catch(error){console.debug("Bundle popup unavailable",error)}
+  }
+  function dismissPopup(){
+    localStorage.setItem("tattooui-bundle-popup-dismissed-at",String(Date.now()));
+    document.getElementById("bundlePromoOverlay")?.remove();
+  }
   function getCheckoutDraft(){
     if(!draft || draft.step!=="checkout")return null;
     const offer=selectedOffer()||draft.offer_snapshot;if(!offer)return null;
@@ -171,11 +204,11 @@
   function complete(){localStorage.removeItem(STORAGE_KEY);draft=null;currentStep="offers";}
   window.TATTOOUIBundle={
     render,choose,toggle,review,edit,remove,backToOffers,checkout,search:searchFor,filter:filterBy,
-    getCheckoutDraft,complete,refresh:draw
+    getCheckoutDraft,complete,refresh:draw,maybePopup,dismissPopup
   };
   const style=document.createElement("style");
   style.textContent=`
-  .bundle-shell{min-height:100vh;background:#f5f3ee;color:#111;padding-bottom:100px;font-family:"DM Sans",system-ui,sans-serif}
+  .bundle-promo-overlay{position:fixed;inset:0;z-index:9999;background:#0009;display:grid;place-items:center;padding:20px}.bundle-promo-dialog{position:relative;width:min(460px,100%);background:#f5f3ee;border-radius:18px;padding:34px 28px;text-align:center;box-shadow:0 25px 80px #0005}.bundle-promo-dialog h2{font:600 34px/1.05 "Playfair Display",serif;margin:14px 0}.bundle-promo-dialog p{color:#716f69;line-height:1.7;margin:0 0 22px}.bundle-promo-dialog .bundle-btn{display:inline-flex;align-items:center;justify-content:center}.bundle-promo-close{position:absolute;top:10px;left:12px;border:0;background:transparent;font-size:28px;color:#555;cursor:pointer}\n  .bundle-shell{min-height:100vh;background:#f5f3ee;color:#111;padding-bottom:100px;font-family:"DM Sans",system-ui,sans-serif}
   .bundle-head{height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid #ddd8cf;max-width:1240px;margin:auto}
   .bundle-brand{font:700 22px "Playfair Display",serif;letter-spacing:.12em}.bundle-brand span{font:14px Arial;color:#8a7a5e}
   .bundle-back{border:0;background:none;color:#625e57;font-size:13px;font-weight:700;cursor:pointer;padding:10px}
