@@ -60,7 +60,7 @@
     const end=$('bundleOfferEnds').value?new Date($('bundleOfferEnds').value).toISOString():null;
     if(start&&end&&new Date(end)<=new Date(start)){msg.textContent='End date must be after start date.';return}
     const payload={offer_key:key,name,description:$('bundleOfferDescription').value.trim(),tattoo_quantity:qty,bundle_price:price,
-      badge:$('bundleOfferBadge').value.trim()||null,is_featured:$('bundleOfferFeatured').checked,enabled,
+      badge:$('bundleOfferBadge').value.trim()||null,is_featured:$('bundleOfferFeatured').checked,enabled:offerEnabled,
       all_active_products:all,gift_enabled:giftEnabled,gift_type:giftEnabled?type:null,
       gift_product_id:giftEnabled&&type==='specific_product'?giftProduct:null,gift_name:$('bundleGiftName').value.trim()||null,
       gift_message:$('bundleGiftMessage').value.trim(),starts_at:start,ends_at:end,
