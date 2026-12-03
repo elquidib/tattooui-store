@@ -1084,10 +1084,10 @@ async function loadBundleOffer(offerKey){
   }
 }
 function normalizeExternalBundleUrl(){
-  const pathname=location.pathname.replace(/\/+$/,"")||"/";
+  const pathname=location.pathname.replace(/\\/+$/,"")||"/";
   if(pathname==="/bundle"&&!location.hash){
-    const offerKey=new URLSearchParams(location.search).get("offer");
-    history.replaceState(null,"","/#/bundle"+(offerKey?"?offer="+encodeURIComponent(offerKey):""));
+    const query=new URLSearchParams(location.search).toString();
+    history.replaceState(null,"","/#/bundle"+(query?"?"+query:""));
   }
 }
 
@@ -1097,7 +1097,9 @@ function updateSEO(){
   const base="https://tattooui.com";
   const p=path.startsWith("/product/")?products.find(x=>x.id===Number(path.split("/")[2])):null;
   const isBundle=path.split("?")[0]==="/bundle";
-  const title=p?(String(p.name)+" — TATTO✦OUI"):isBundle?"Build Your Bundle — TATTO✦OUI":"TATTO✦OUI — Temporary Tattoos";
+  const bundleOfferKey=isBundle?new URLSearchParams(path.split("?")[1]||"").get("offer"):null;
+  const bundleTitle=currentLanguage==="ar"?"اصنع مجموعتك الخاصة":currentLanguage==="fr"?"Composez votre pack":"Build Your Bundle";
+  const title=p?(String(p.name)+" — TATTO✦OUI"):isBundle?bundleTitle+" — TATTO✦OUI":"TATTO✦OUI — Temporary Tattoos";
   const desc=p?String(p.desc||"Temporary tattoo design.").slice(0,155):"Premium temporary tattoos in Morocco. Express your style. Cash on delivery across Morocco.";
   document.title=title;
   const setMeta=(selector,attrs,value)=>{let el=document.querySelector(selector);if(!el){el=document.createElement("meta");Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));document.head.appendChild(el)}el.setAttribute("content",value)};
@@ -1105,7 +1107,7 @@ function updateSEO(){
   setMeta('meta[property="og:title"]',{property:"og:title"},title);
   setMeta('meta[property="og:description"]',{property:"og:description"},desc);
   let link=document.querySelector('link[rel="canonical"]');if(!link){link=document.createElement("link");link.rel="canonical";document.head.appendChild(link)}
-  link.href=base+(p?"/#/product/"+p.id:isBundle?"/bundle?"+(path.split("?")[1]||""):"/");
+  link.href=base+(p?"/#/product/"+p.id:isBundle?"/bundle"+(bundleOfferKey?"?offer="+encodeURIComponent(bundleOfferKey):""):"/");
   const schema=document.getElementById("storeStructuredData");
   if(schema){const data=p?{"@context":"https://schema.org","@type":"Product","name":p.name,"description":desc,"image":(p.images||[]).map(x=>x.src).filter(Boolean),"brand":{"@type":"Brand","name":"TATTO✦OUI"},"offers":{"@type":"Offer","priceCurrency":"MAD","price":Number(p.price),"availability":Number(p.stock)>0?"https://schema.org/InStock":"https://schema.org/OutOfStock","url":base+"/#/product/"+p.id}}:{"@context":"https://schema.org","@type":"WebSite","name":"TATTO✦OUI","url":base+"/","description":desc};schema.textContent=JSON.stringify(data)}
 }document.addEventListener("blur",e=>{if(e.target?.matches?.('input[name="phone"]'))(normalizeMoroccanPhone(e.target.value)&&(e.target.value=normalizeMoroccanPhone(e.target.value)),validateCheckoutPhone(e.target,false))},true);document.addEventListener("input",e=>{if(e.target?.matches?.('input[name="phone"]')){if(isValidMoroccanPhone(e.target.value))setPhoneFieldError(e.target,false);else if(!String(e.target.value||"").trim())setPhoneFieldError(e.target,false)}});normalizeExternalBundleUrl();window.addEventListener("hashchange",()=>{resetTurnstile();render();updateSEO();if(location.hash==="#/checkout")setTimeout(renderTurnstile,120)});restoreStorefrontCache();document.addEventListener("click",e=>{if(!e.target.closest(".language-switcher"))closeLanguageMenu()});window.addEventListener("scroll",()=>{const b=document.getElementById("backtop");if(b)b.classList.toggle("show",scrollY>600)});syncStorefrontProductImages().then(()=>updateSEO());setTimeout(renderTurnstile,500);
