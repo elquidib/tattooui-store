@@ -943,8 +943,8 @@ function initTattooMotion(){
 function bundleView(){
   const isArabic=currentLanguage==="ar",isFrench=currentLanguage==="fr";
   const kicker=isArabic?"عرض خاص":isFrench?"OFFRE EXCLUSIVE":"EXCLUSIVE OFFER";
-  const headline=isArabic?"كوّن باقتك على ذوقك":isFrench?"Composez votre pack":"Build your own bundle";
-  const intro=isArabic?"اختار 3 وشوم من التصاميم اللي عجبوك، وخذهم كاملين بثمن باقة واحد. ساهلة، واضحة، وعلى ذوقك.":isFrench?"Choisissez vos designs préférés et profitez d'une offre spéciale.":"Choose your favourite designs and enjoy a special offer.";
+  const headline=isArabic?"اختار الباقة ديالك":isFrench?"Composez votre pack":"Build your own bundle";
+  const intro=isArabic?"3 أو 5 أو 7 وشوم بثمن خاص والتوصيل علينا.":isFrench?"Choisissez vos designs préférés et profitez d'une offre spéciale.":"Choose your favourite designs and enjoy a special offer.";
   return '<div class="view active bundle-view" dir="rtl">'+header()+'<main class="bundle-shell"><div class="bundle-how"><div><b>١</b><span>تصفّح التصاميم</span></div><i>←</i><div><b>٢</b><span>اختار 3 وشوم</span></div><i>←</i><div><b>٣</b><span>راجع باقتك</span></div></div><section class="bundle-hero"><div class="bundle-kicker">'+kicker+'</div><h1>'+headline+'</h1><p>'+intro+'</p><div id="bundleOfferContent" aria-live="polite"><div class="bundle-loading">'+(isArabic?'جارٍ تحميل العرض…':isFrench?'Chargement de l’offre…':'Loading offer…')+'</div></div></section></main>'+footer()+'</div>';
 }
 function bundleUnavailableMarkup(message){
@@ -1022,6 +1022,18 @@ function persistBundleDraft(){
   if(!activeBundleOffer)return;
   try{localStorage.setItem(bundleDraftStorageKey(activeBundleOffer.offer_key),JSON.stringify({version:1,offerKey:activeBundleOffer.offer_key,selectedProductIds,savedAt:Date.now()}))}catch(e){console.warn("Could not save bundle draft",e)}
 }
+function renderBundleTierPicker(){
+  const target=document.getElementById("bundleOfferContent");if(!target)return;
+  const packs=[{count:3,price:139},{count:5,price:159,popular:true},{count:7,price:199}];
+  target.innerHTML='<div class="bundle-tier-grid">'+packs.map(p=>'<button type="button" class="bundle-tier-card '+(p.popular?'is-popular':'')+'" onclick="chooseBundleTier('+p.count+','+p.price+')">'+(p.popular?'<span class="bundle-tier-ribbon">🔥 الأكثر طلباً</span>':'')+'<span class="bundle-tier-count">'+p.count+'</span><b>وشوم</b><strong>'+p.price+' <small>درهم</small></strong><span class="bundle-tier-choose">اختار هاد الباقة</span></button>').join('')+'</div><div class="bundle-free-delivery">🚚 التوصيل مجاني مع جميع الباقات</div>';
+}
+function chooseBundleTier(count,price){
+  if(!activeBundleOffer||!activeBundleOffer.preview_only)return;
+  activeBundleOffer={...activeBundleOffer,offer_key:'preview-'+count,title:'باقة '+count+' وشوم',required_item_count:count,fixed_price:price,badge:count===5?'🔥 الأكثر طلباً':''};
+  selectedBundleProductIds=[];persistBundleDraft();
+  const target=document.getElementById('bundleOfferContent');if(target)target.innerHTML=bundleOfferMarkup(activeBundleOffer);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
 function toggleBundleProduct(productId){
   if(!activeBundleOffer)return;
   const id=String(productId),limit=Math.max(1,Number(activeBundleOffer.required_item_count||1));
@@ -1039,7 +1051,7 @@ function bundleOfferMarkup(offer){
   const eligible=Array.isArray(offer.products)?offer.products:[];
   const ar=currentLanguage==="ar",fr=currentLanguage==="fr";
   const selected=selectedBundleProductIds.length;
-  const itemLabel=ar?"تصاميم متاحة":fr?"designs disponibles":"available designs";
+  const itemLabel=ar?"اختار تصاميمك":"تصاميم متاحة";
   const priceLabel=ar?"سعر الباقة":fr?"Prix du pack":"Bundle price";
   const gift=offer.gift_mode&&offer.gift_mode!=="none"?'<div class="bundle-gift"><span>✦</span><div><b>'+(ar?'هدية مجانية مع العرض':fr?'Cadeau offert avec le pack':'Free gift included')+'</b><small>'+esc(offer.gift_product?.name||(offer.gift_collection?.name?(ar?'هدية مفاجأة من المجموعة':fr?'Surprise de la collection':'Surprise gift from '+offer.gift_collection.name):(ar?'وشم مفاجأة':fr?'Tatouage surprise':'Surprise tattoo')))+'</small></div></div>':'';
   const cards=eligible.map(p=>{
@@ -1053,12 +1065,12 @@ function bundleOfferMarkup(offer){
   const enough=eligible.length>=count;
   const progress=Math.min(100,Math.round(selected/count*100));
   const status=enough?(ar?'اختر '+count+' تصاميم مختلفة':fr?'Sélectionnez '+count+' designs différents':'Select '+count+' different designs'):(ar?'لا توجد تصاميم كافية متاحة حالياً':fr?'Pas assez de designs disponibles':'Not enough eligible designs are available');
-  return '<div class="bundle-offer-card">'+(offer.badge?'<span class="bundle-badge">'+esc(offer.badge)+'</span>':'')+(ar?'<div class="bundle-guide"><span>✦</span><div><b>كيفاش تكوّن الباقة؟</b><small>اضغط على علامة + فوق كل تصميم. غادي تبان علامة ✓ ملي تختارو. خاصك تختار 3 تصاميم مختلفين.</small></div></div>':'')+
+  return '<div class="bundle-offer-card">'+(offer.badge?'<span class="bundle-badge">'+esc(offer.badge)+'</span>':'')+(ar?'<div class="bundle-guide"><span>✓</span><div><b>اختار '+count+' تصاميم</b><small>اضغط على + باش تختار التصميم.</small></div></div>':'')+
     '<div class="bundle-offer-top"><div><div class="bundle-eyebrow">'+count+' '+(ar?'وشوم':fr?'tatouages':'tattoos')+'</div><h2>'+esc(offer.title||(ar?"باقة الوشوم الخاصة بك":"Build Your Bundle"))+'</h2><p>'+esc(offer.subtitle||(ar?"اختار التصاميم اللي كتعبر عليك.":"Choose your favourite designs."))+'</p></div><div class="bundle-price"><small>'+priceLabel+'</small><strong>'+money(price)+'</strong></div></div>'+
     gift+
     '<div class="bundle-select-progress"><div><b>'+selected+' / '+count+'</b><span>'+(ar?'تم الاختيار':fr?'sélectionnés':'selected')+'</span></div><div class="bundle-progress-track"><span style="width:'+progress+'%"></span></div><small>'+status+'</small></div>'+
     (enough?'<div class="bundle-select-grid">'+cards+'</div>':'<p class="bundle-no-products">'+status+'</p>')+
-    '<div class="bundle-next-step"><span>'+(selected===count?(ar?'تم حفظ اختياراتك على هذا الجهاز.':fr?'Votre sélection est enregistrée sur cet appareil.':'Your selection is saved on this device.'):(ar?'يمكنك تغيير اختياراتك في أي وقت.':fr?'Vous pouvez modifier votre sélection à tout moment.':'You can change your selections at any time.'))+'</span><button class="btn" type="button" onclick="beginBundleCheckout()" '+(selected===count?'':'disabled')+'>'+(ar?'متابعة إلى إتمام الطلب':fr?'Continuer vers le paiement':'Continue to secure checkout')+'</button></div></div>';
+    '<div class="bundle-next-step"><span>'+(selected===count?(ar?'تم حفظ اختياراتك على هذا الجهاز.':fr?'Votre sélection est enregistrée sur cet appareil.':'Your selection is saved on this device.'):(ar?'يمكنك تغيير اختياراتك في أي وقت.':fr?'Vous pouvez modifier votre sélection à tout moment.':'You can change your selections at any time.'))+'</span><button class="btn" type="button" onclick="beginBundleCheckout()" '+(selected===count?'':'disabled')+'>'+(ar?'تأكيد الطلب':fr?'Confirmer':'Confirm order')+'</button></div></div>';
 }
 let bundleOfferRequestId=0;
 async function loadBundleOffer(offerKey){
@@ -1076,13 +1088,13 @@ async function loadBundleOffer(offerKey){
       stock:1,status:"active"
     }));
     activeBundleOffer={
-      offer_key:"preview",title:"باقة الوشوم الخاصة بك",
-      description:"اختار 3 تصاميم كيعجبوك، وجمعهم فباقة وحدة بثمن خاص.",
-      badge:"معاينة تجريبية · بدون طلبات",required_item_count:3,fixed_price:199,
+      offer_key:"preview",title:"اختار الباقة ديالك",
+      description:"اختار الباقة اللي مناسبة ليك.",
+      badge:"معاينة تجريبية · بدون طلبات",required_item_count:3,fixed_price:139,
       currency:"MAD",gift_mode:"none",products:demoProducts,preview_only:true
     };
-    selectedBundleProductIds=restoreBundleDraft(activeBundleOffer);
-    target.innerHTML=bundleOfferMarkup(activeBundleOffer);
+    selectedBundleProductIds=[];
+    renderBundleTierPicker();
     return;
   }
   try{
@@ -1203,4 +1215,25 @@ function updateSEO(){
 .bundle-view .bundle-no-products,.bundle-view .bundle-state,.bundle-view .bundle-state h2{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif}
 .bundle-view .footer{direction:rtl;text-align:right}
 @media(max-width:700px){.bundle-view .bundle-shell{padding:28px 13px 44px}.bundle-view .bundle-hero>h1{font-size:clamp(34px,9vw,48px);line-height:1.2;margin:12px 0}.bundle-view .bundle-hero>p{font-size:16px;line-height:1.8;margin-bottom:20px}.bundle-how{gap:6px;margin-bottom:18px}.bundle-how>div{font-size:11px;padding:7px 10px;gap:6px}.bundle-how b{width:22px;height:22px}.bundle-view .bundle-offer-card{padding:18px 14px;border-radius:21px}.bundle-guide{padding:12px;margin-bottom:18px}.bundle-guide b{font-size:14px}.bundle-guide small{font-size:12px}.bundle-view .bundle-offer-top h2{font-size:27px;line-height:1.35}.bundle-view .bundle-price{display:flex;align-items:center;justify-content:space-between;min-width:0;margin-top:14px;padding:10px 13px}.bundle-view .bundle-price small{margin:0}.bundle-view .bundle-price strong{font-size:25px}.bundle-view .bundle-select-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bundle-view .bundle-select-name{font-size:13px}.bundle-view .bundle-next-step{gap:13px}.bundle-view .bundle-next-step .btn{font-size:15px;white-space:normal;padding:12px 15px;line-height:1.5}}
+</style>
+
+<style id="tattooui-bundle-simple-flow">
+.bundle-view .bundle-hero>h1{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-size:clamp(32px,6vw,48px);font-weight:850;line-height:1.2}
+.bundle-view .bundle-hero>p{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-size:16px;margin:10px auto 24px}
+.bundle-how{display:none!important}
+.bundle-tier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:25px 0 16px;direction:rtl}
+.bundle-tier-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:210px;padding:25px 12px 17px;border:1.5px solid #e8d9cd;border-radius:20px;background:#fffaf6;color:#30231d;box-shadow:0 8px 24px rgba(64,39,25,.06);font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;cursor:pointer}
+.bundle-tier-card.is-popular{border:2px solid #b96e4c;background:linear-gradient(160deg,#fff8f1,#f4e3d6);transform:translateY(-5px);box-shadow:0 15px 34px rgba(169,95,64,.16)}
+.bundle-tier-ribbon{position:absolute;top:-13px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#b96e4c;color:white;padding:6px 13px;border-radius:99px;font-size:12px;font-weight:800}
+.bundle-tier-count{font-size:43px;font-weight:900;line-height:1;color:#9b5034}.bundle-tier-card>b{font-size:16px}.bundle-tier-card>strong{font-size:26px;font-weight:900;color:#261d18}.bundle-tier-card>strong small{font-size:13px;font-weight:700}
+.bundle-tier-choose{margin-top:5px;padding:8px 12px;border-radius:99px;background:#f1e4da;color:#87452f;font-size:12px;font-weight:800}
+.bundle-tier-card.is-popular .bundle-tier-choose{background:#a95f40;color:white}
+.bundle-free-delivery{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:14px;background:#edf4eb;border:1px solid #d7e7d2;color:#315b35;font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-weight:800;font-size:14px}
+.bundle-guide{margin:0 0 15px;padding:10px 13px;background:#f8f1eb;border:1px solid #ead9cc}
+.bundle-guide b{font-size:14px}.bundle-guide small{font-size:12px}
+.bundle-view .bundle-select-progress{margin:15px 0;padding:12px 14px}
+.bundle-view .bundle-select-progress>small{font-size:12px}
+.bundle-view .bundle-next-step>span{display:none}
+.bundle-view .bundle-next-step .btn{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-weight:850}
+@media(max-width:600px){.bundle-tier-grid{gap:8px;margin:20px 0 13px}.bundle-tier-card{min-height:172px;padding:22px 5px 12px;border-radius:16px;gap:6px}.bundle-tier-count{font-size:36px}.bundle-tier-card>b{font-size:13px}.bundle-tier-card>strong{font-size:21px}.bundle-tier-ribbon{font-size:10px;padding:5px 8px}.bundle-tier-choose{font-size:10px;padding:7px 8px}.bundle-free-delivery{font-size:13px}.bundle-view .bundle-offer-card{padding:17px 13px}}
 </style>
