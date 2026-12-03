@@ -183,6 +183,10 @@ jobs:
           CREATE ROLE authenticated NOLOGIN;
           CREATE ROLE service_role NOLOGIN;
           CREATE SCHEMA private;
+          CREATE SCHEMA auth;
+          CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $;
+          CREATE TABLE public.profiles (id uuid PRIMARY KEY, role text NOT NULL);
+          GRANT SELECT ON public.profiles TO authenticated;
           CREATE TABLE public.products (
             id uuid PRIMARY KEY, name text NOT NULL, description text, price numeric NOT NULL DEFAULT 0,
             image_urls text[], tags text[] NOT NULL DEFAULT '{}', stock integer NOT NULL DEFAULT 0,
@@ -227,6 +231,7 @@ jobs:
           SQL
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203130000_bundle_offers_foundation.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203140000_bundle_cod_checkout.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150000_bundle_admin_management.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role; GRANT USAGE ON SCHEMA private TO service_role; GRANT ALL PRIVILEGES ON TABLE private.cod_rate_limits TO service_role;"
       - name: Verify offer seeds, public read security, atomic bundle COD, and legacy COD
         env:
@@ -245,6 +250,8 @@ jobs:
             IF has_table_privilege('anon','public.bundle_offers','SELECT') THEN RAISE EXCEPTION 'Anonymous direct table reads must be denied'; END IF;
             IF NOT has_function_privilege('anon','public.get_public_bundle_offer(text)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous offer RPC access missing'; END IF;
             IF NOT has_function_privilege('service_role','public.place_cod_order(text,text,text,text,text,jsonb,text,text,text)','EXECUTE') THEN RAISE EXCEPTION 'Service role bundle COD access missing'; END IF;
+            IF NOT has_table_privilege('authenticated','public.bundle_offers','UPDATE') THEN RAISE EXCEPTION 'Admin bundle offer grant missing'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename='bundle_offers' AND policyname='admin manage bundle offers') THEN RAISE EXCEPTION 'Admin bundle offer policy missing'; END IF;
           END $$;
           INSERT INTO public.collections(id,name,status) VALUES ('00000000-0000-0000-0000-000000000099','Gift Pool','active');
           INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags) VALUES
