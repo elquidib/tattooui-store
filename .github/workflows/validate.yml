@@ -164,23 +164,58 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
-      - name: Apply bundle foundation migration to disposable PostgreSQL
+      - name: Build disposable TATTO✦OUI schema and apply bundle migrations
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE anon NOLOGIN;
           CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          CREATE SCHEMA private;
           CREATE TABLE public.products (
-            id uuid PRIMARY KEY, name text NOT NULL, description text, image_urls text[],
-            tags text[] NOT NULL DEFAULT '{}', stock integer NOT NULL DEFAULT 0,
+            id uuid PRIMARY KEY, name text NOT NULL, description text, price numeric NOT NULL DEFAULT 0,
+            image_urls text[], tags text[] NOT NULL DEFAULT '{}', stock integer NOT NULL DEFAULT 0,
             status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0,
-            created_at timestamptz NOT NULL DEFAULT now()
+            created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
           );
-          CREATE TABLE public.collections (id uuid PRIMARY KEY, name text NOT NULL);
+          CREATE TABLE public.collections (id uuid PRIMARY KEY, name text NOT NULL, status text NOT NULL DEFAULT 'active');
+          CREATE TABLE public.product_collections (product_id uuid NOT NULL, collection_id uuid NOT NULL, PRIMARY KEY(product_id,collection_id));
+          CREATE TABLE public.customers (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL, phone text NOT NULL,
+            phone_normalized text UNIQUE, city text, address text, notes text,
+            order_count integer NOT NULL DEFAULT 0, total_spent numeric NOT NULL DEFAULT 0,
+            updated_at timestamptz NOT NULL DEFAULT now()
+          );
+          CREATE TABLE public.orders (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            order_number bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
+            customer_id uuid REFERENCES public.customers(id), customer_name text NOT NULL,
+            phone text NOT NULL, city text, address text, notes text,
+            subtotal numeric NOT NULL DEFAULT 0, discount_code text,
+            discount_amount numeric NOT NULL DEFAULT 0, shipping numeric NOT NULL DEFAULT 0,
+            total numeric NOT NULL DEFAULT 0, payment_method text NOT NULL DEFAULT 'cod',
+            status text NOT NULL DEFAULT 'new', idempotency_key text UNIQUE,
+            created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+          );
+          CREATE TABLE public.order_items (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid NOT NULL REFERENCES public.orders(id),
+            product_id uuid REFERENCES public.products(id), product_name text NOT NULL,
+            unit_price numeric NOT NULL, quantity integer NOT NULL, line_total numeric NOT NULL,
+            is_gift boolean NOT NULL DEFAULT false, promotion_code text, gift_selected_at timestamptz
+          );
+          CREATE TABLE public.site_settings (id boolean PRIMARY KEY DEFAULT true, shipping_fee numeric NOT NULL DEFAULT 35);
+          INSERT INTO public.site_settings(id,shipping_fee) VALUES(true,35);
+          CREATE TABLE public.discounts (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(), code text, type text, value numeric,
+            min_order_value numeric DEFAULT 0, max_uses integer, used_count integer DEFAULT 0,
+            starts_at timestamptz, ends_at timestamptz, active boolean DEFAULT true
+          );
+          CREATE TABLE private.cod_rate_limits (ip text NOT NULL, request_at timestamptz NOT NULL DEFAULT now());
           SQL
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203130000_bundle_offers_foundation.sql
-      - name: Verify offer seeds, RLS, and public read function
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203140000_bundle_cod_checkout.sql
+      - name: Verify offer seeds, public read security, atomic bundle COD, and legacy COD
         env:
           PGPASSWORD: postgres
         run: |
@@ -196,16 +231,25 @@ jobs:
             IF (SELECT fixed_price FROM public.bundle_offers WHERE offer_key='7') <> 199 THEN RAISE EXCEPTION '7-pack price mismatch'; END IF;
             IF has_table_privilege('anon','public.bundle_offers','SELECT') THEN RAISE EXCEPTION 'Anonymous direct table reads must be denied'; END IF;
             IF NOT has_function_privilege('anon','public.get_public_bundle_offer(text)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous offer RPC access missing'; END IF;
+            IF NOT has_function_privilege('service_role','public.place_cod_order(text,text,text,text,text,jsonb,text,text,text)','EXECUTE') THEN RAISE EXCEPTION 'Service role bundle COD access missing'; END IF;
           END $$;
-          INSERT INTO public.collections(id,name) VALUES ('00000000-0000-0000-0000-000000000099','Gift Pool');
-          INSERT INTO public.products(id,name,stock,status,sort_order,image_urls,tags) VALUES
-            ('00000000-0000-0000-0000-000000000001','Tattoo 1',10,'active',1,ARRAY[]::text[],ARRAY['tattoo']),
-            ('00000000-0000-0000-0000-000000000002','Tattoo 2',10,'active',2,ARRAY[]::text[],ARRAY['tattoo']),
-            ('00000000-0000-0000-0000-000000000003','Tattoo 3',10,'active',3,ARRAY[]::text[],ARRAY['tattoo']),
-            ('00000000-0000-0000-0000-000000000004','Tattoo 4',10,'active',4,ARRAY[]::text[],ARRAY['tattoo']),
-            ('00000000-0000-0000-0000-000000000005','Tattoo 5',10,'active',5,ARRAY[]::text[],ARRAY['tattoo']);
+          INSERT INTO public.collections(id,name,status) VALUES ('00000000-0000-0000-0000-000000000099','Gift Pool','active');
+          INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags) VALUES
+            ('00000000-0000-0000-0000-000000000001','Tattoo 1',99,10,'active',1,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000002','Tattoo 2',99,10,'active',2,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000003','Tattoo 3',99,10,'active',3,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000004','Tattoo 4',99,10,'active',4,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000005','Tattoo 5',99,10,'active',5,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000006','Gift Tattoo',99,10,'active',6,ARRAY[]::text[],ARRAY['gift']);
           INSERT INTO public.bundle_offer_products(offer_id,product_id)
-            SELECT o.id,p.id FROM public.bundle_offers o CROSS JOIN public.products p WHERE o.offer_key='5';
+            SELECT o.id,p.id FROM public.bundle_offers o CROSS JOIN public.products p
+            WHERE o.offer_key='5' AND p.id IN (
+              '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',
+              '00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004',
+              '00000000-0000-0000-0000-000000000005'
+            );
+          INSERT INTO public.product_collections(product_id,collection_id)
+            VALUES('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000099');
           UPDATE public.bundle_offers SET is_active=true,gift_collection_id='00000000-0000-0000-0000-000000000099' WHERE offer_key='5';
           SET ROLE anon;
           DO $$
@@ -219,6 +263,69 @@ jobs:
             IF public.get_public_bundle_offer('missing') IS NOT NULL THEN RAISE EXCEPTION 'Unknown offer must return null'; END IF;
           END $$;
           RESET ROLE;
+          SET ROLE service_role;
+          DO $$
+          DECLARE
+            v_order_id uuid;
+            v_subtotal numeric;
+            v_shipping numeric;
+            v_total numeric;
+            v_offer_id uuid;
+            v_item_sum numeric;
+            v_selected_count integer;
+            v_gift_count integer;
+          BEGIN
+            SELECT x.order_id,x.subtotal,x.shipping,x.total
+            INTO v_order_id,v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Bundle Customer','0612345678','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000005","quantity":1}]'::jsonb,
+              'bundle-test-idempotency-key-0001',NULL,'5'
+            ) x;
+            IF v_subtotal <> 159 OR v_shipping <> 35 OR v_total <> 194 THEN RAISE EXCEPTION 'Bundle price/shipping mismatch: %, %, %',v_subtotal,v_shipping,v_total; END IF;
+            SELECT bundle_offer_id INTO v_offer_id FROM public.orders WHERE id=v_order_id;
+            IF v_offer_id IS NULL THEN RAISE EXCEPTION 'Bundle attribution missing'; END IF;
+            SELECT coalesce(sum(line_total),0),count(*) FILTER (WHERE NOT is_gift),count(*) FILTER (WHERE is_gift)
+              INTO v_item_sum,v_selected_count,v_gift_count FROM public.order_items WHERE order_id=v_order_id;
+            IF v_item_sum <> 159 OR v_selected_count <> 5 OR v_gift_count <> 1 THEN RAISE EXCEPTION 'Bundle line items/gift mismatch'; END IF;
+            IF (SELECT stock FROM public.products WHERE id='00000000-0000-0000-0000-000000000001') <> 9 THEN RAISE EXCEPTION 'Selected tattoo stock not deducted'; END IF;
+            IF (SELECT stock FROM public.products WHERE id='00000000-0000-0000-0000-000000000006') <> 9 THEN RAISE EXCEPTION 'Gift stock not deducted'; END IF;
+            PERFORM * FROM public.place_cod_order(
+              'Bundle Customer','0612345678','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000005","quantity":1}]'::jsonb,
+              'bundle-test-idempotency-key-0001',NULL,'5'
+            );
+            IF (SELECT count(*) FROM public.orders WHERE idempotency_key='bundle-test-idempotency-key-0001') <> 1 THEN RAISE EXCEPTION 'Bundle idempotency failed'; END IF;
+            IF (SELECT stock FROM public.products WHERE id='00000000-0000-0000-0000-000000000001') <> 9 THEN RAISE EXCEPTION 'Duplicate request deducted stock twice'; END IF;
+          END $$;
+          DO $$
+          BEGIN
+            BEGIN
+              PERFORM * FROM public.place_cod_order(
+                'Invalid Bundle','0712345678','Agadir','Test address',NULL,
+                '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1}]'::jsonb,
+                'bundle-invalid-count-key-0001',NULL,'5'
+              );
+              RAISE EXCEPTION 'Expected bundle count validation to reject four tattoos';
+            EXCEPTION WHEN OTHERS THEN
+              IF SQLERRM NOT LIKE 'Please select exactly 5%' THEN RAISE; END IF;
+            END;
+          END $$;
+          RESET ROLE;
+          SET ROLE service_role;
+          DO $$
+          DECLARE v_subtotal numeric; v_shipping numeric; v_total numeric;
+          BEGIN
+            SELECT x.subtotal,x.shipping,x.total INTO v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Regular Customer','0712345678','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":2}]'::jsonb,
+              'regular-test-idempotency-key-0001',NULL
+            ) x;
+            IF v_subtotal <> 198 OR v_shipping <> 0 OR v_total <> 198 THEN RAISE EXCEPTION 'Legacy COD wrapper regression: %, %, %',v_subtotal,v_shipping,v_total; END IF;
+          END $$;
+          RESET ROLE;
           UPDATE public.bundle_offers SET is_active=false WHERE offer_key='5';
           DO $$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Inactive offer must not be public'; END IF; END $$;
           SQL
+
