@@ -1084,7 +1084,7 @@ async function loadBundleOffer(offerKey){
   }
 }
 function normalizeExternalBundleUrl(){
-  const pathname=location.pathname.replace(/\\/+$/,"")||"/";
+  const pathname=location.pathname.replace(new RegExp("/+$"),"")||"/";
   if(pathname==="/bundle"&&!location.hash){
     const query=new URLSearchParams(location.search).toString();
     history.replaceState(null,"","/#/bundle"+(query?"?"+query:""));
