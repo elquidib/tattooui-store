@@ -10,7 +10,7 @@ const allowedEvents = new Set([
   "landing_view","offer_view","offer_selected","product_selected","product_removed",
   "selection_completed","gift_view","checkout_started","upgrade_viewed","upgrade_accepted"
 ]);
-const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/[a-z0-9-]+\\.tattooui-store\\.pages\\.dev$/.test(origin);
+const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/[a-z0-9-]+\.tattooui-store\.pages\.dev$/.test(origin);
 const cors = (req: Request) => {
   const origin = req.headers.get("Origin") || "";
   return {
