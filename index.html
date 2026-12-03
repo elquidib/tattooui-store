@@ -1023,9 +1023,19 @@ function persistBundleDraft(){
   try{localStorage.setItem(bundleDraftStorageKey(activeBundleOffer.offer_key),JSON.stringify({version:1,offerKey:activeBundleOffer.offer_key,selectedProductIds,savedAt:Date.now()}))}catch(e){console.warn("Could not save bundle draft",e)}
 }
 let bundleTierOffers=[];
+let selectedBundleTierKey="";
 function renderBundleTierPicker(){
   const target=document.getElementById("bundleOfferContent");if(!target)return;
-  target.innerHTML='<div class="bundle-tier-grid">'+bundleTierOffers.map(o=>{const count=Number(o.required_item_count),popular=count===5;return '<button type="button" class="bundle-tier-card '+(popular?'is-popular':'')+'" onclick="chooseBundleTier(\''+String(o.offer_key).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">'+(popular?'<span class="bundle-tier-ribbon">🔥 الأكثر طلباً</span>':'')+'<span class="bundle-tier-count">'+count+'</span><b>وشوم</b><strong>'+Number(o.fixed_price)+' <small>درهم</small></strong><span class="bundle-tier-choose">اختار هاد الباقة</span></button>'}).join('')+'</div><div class="bundle-free-delivery">🚚 التوصيل مجاني مع جميع الباقات</div>';
+  const cards=bundleTierOffers.map(o=>{const count=Number(o.required_item_count),popular=count===5,selected=String(o.offer_key)===selectedBundleTierKey;return '<button type="button" aria-pressed="'+selected+'" class="bundle-tier-card '+(popular?'is-popular ':'')+(selected?'is-selected':'')+'" onclick="selectBundleTier(\''+String(o.offer_key).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">'+(popular?'<span class="bundle-tier-ribbon">🔥 الأكثر طلباً</span>':'')+'<span class="bundle-tier-count">'+count+'</span><b>وشوم</b><strong>'+Number(o.fixed_price)+' <small>درهم</small></strong><span class="bundle-tier-choose">'+(selected?'✓ تم الاختيار':'اختار هاد الباقة')+'</span></button>'}).join('');
+  target.innerHTML='<div class="bundle-tier-grid">'+cards+'</div><div class="bundle-free-delivery">🚚 التوصيل مجاني مع جميع الباقات</div>'+(selectedBundleTierKey?'<button type="button" class="bundle-tier-confirm" onclick="confirmBundleTier()">تأكيد الباقة ←</button>':'');
+}
+function selectBundleTier(offerKey){
+  if(!bundleTierOffers.some(o=>String(o.offer_key)===String(offerKey)))return;
+  selectedBundleTierKey=String(offerKey);renderBundleTierPicker();
+}
+function confirmBundleTier(){
+  if(!selectedBundleTierKey)return;
+  chooseBundleTier(selectedBundleTierKey);
 }
 function chooseBundleTier(offerKey){
   const offer=bundleTierOffers.find(o=>String(o.offer_key)===String(offerKey));if(!offer)return;
@@ -1094,7 +1104,7 @@ async function loadBundleOffer(offerKey){
     ];
     activeBundleOffer={preview_only:true};selectedBundleProductIds=[];renderBundleTierPicker();return;
   }
-  if(offerKey==="choose"){
+  if(offerKey==="choose"||["3","5","7"].includes(String(offerKey))){
     try{
       const results=await Promise.all(["3","5","7"].map(async key=>{const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/get_public_bundle_offer",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_offer_key:key})});if(!response.ok)return null;return await response.json()}));
       bundleTierOffers=results.filter(o=>o&&o.offer_key&&Array.isArray(o.products));
@@ -1241,4 +1251,13 @@ function updateSEO(){
 .bundle-view .bundle-next-step>span{display:none}
 .bundle-view .bundle-next-step .btn{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-weight:850}
 @media(max-width:600px){.bundle-tier-grid{gap:8px;margin:20px 0 13px}.bundle-tier-card{min-height:172px;padding:22px 5px 12px;border-radius:16px;gap:6px}.bundle-tier-count{font-size:36px}.bundle-tier-card>b{font-size:13px}.bundle-tier-card>strong{font-size:21px}.bundle-tier-ribbon{font-size:10px;padding:5px 8px}.bundle-tier-choose{font-size:10px;padding:7px 8px}.bundle-free-delivery{font-size:13px}.bundle-view .bundle-offer-card{padding:17px 13px}}
+
+/* Clear, tap-friendly pack selection */
+.bundle-tier-card{appearance:none;-webkit-appearance:none;touch-action:manipulation;transition:border-color .18s ease,background .18s ease,box-shadow .18s ease,transform .18s ease}
+.bundle-tier-card.is-selected{border:3px solid #A65335;background:linear-gradient(160deg,#FFF8F0 0%,#F0DCCB 100%);box-shadow:0 0 0 4px rgba(166,83,53,.13),0 14px 28px rgba(71,43,29,.12);transform:translateY(-3px)}
+.bundle-tier-card.is-selected .bundle-tier-choose{background:#A65335;color:#fff}
+.bundle-tier-card:focus-visible{outline:3px solid #2B211C;outline-offset:4px}
+.bundle-tier-confirm{display:block;width:min(100%,520px);min-height:58px;margin:18px auto 4px;padding:15px 22px;border:0;border-radius:15px;background:#A65335;color:#fff;font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-size:18px;font-weight:900;box-shadow:0 8px 20px rgba(166,83,53,.22);cursor:pointer;touch-action:manipulation}
+.bundle-tier-confirm:active{transform:scale(.985)}
+.bundle-free-delivery{background:#EDF2E8;border-color:#D6E1CF;color:#31533B}
 </style>
