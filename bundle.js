@@ -206,10 +206,11 @@
       ...(draft.utm||{})
     };
   }
+  function editFromCheckout(){if(!draft)return;draft.step="select";currentStep="select";persist();history.pushState({bundle:true},"","/bundle?offer="+encodeURIComponent(draft.offer_key)+"#/bundle");render();window.scrollTo({top:0,behavior:"instant"});}
   function complete(){localStorage.removeItem(STORAGE_KEY);draft=null;currentStep="offers";}
   window.TATTOOUIBundle={
     render,choose,toggle,review,edit,remove,backToOffers,checkout,search:searchFor,filter:filterBy,
-    getCheckoutDraft,complete,refresh:draw,maybePopup,dismissPopup
+    getCheckoutDraft,complete,refresh:draw,maybePopup,dismissPopup,editFromCheckout
   };
   const style=document.createElement("style");
   style.textContent=`
