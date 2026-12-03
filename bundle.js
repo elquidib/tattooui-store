@@ -51,10 +51,12 @@
   }
   async function load(){
     if(typeof window.supabaseRest!=="function") throw new Error("Store connection is not ready.");
-    const [rawOffers, rawEligible] = await Promise.all([
+    const [rawOffers, rawEligible, rawSettings] = await Promise.all([
       window.supabaseRest("bundle_offers?select=id,offer_key,name,description,tattoo_quantity,bundle_price,badge,is_featured,enabled,all_active_products,gift_enabled,gift_type,gift_product_id,gift_name,gift_message,starts_at,ends_at,sort_order&enabled=eq.true&order=sort_order.asc"),
-      window.supabaseRest("bundle_offer_products?select=offer_id,product_id")
+      window.supabaseRest("bundle_offer_products?select=offer_id,product_id"),
+      window.supabaseRest("bundle_settings?select=upgrade_enabled&id=eq.true&limit=1")
     ]);
+    promoSettings=rawSettings?.[0]||promoSettings;
     offers=(Array.isArray(rawOffers)?rawOffers:[]).filter(activeOffer);
     const direct = new URLSearchParams(location.search).get("offer");
     if(direct){
@@ -131,7 +133,17 @@
   }
   function drawReview(root){
     const offer=selectedOffer();const items=selectedProducts();
-    root.innerHTML='<button class="bundle-back" onclick="window.TATTOOUIBundle.edit()">← رجع للاختيار</button><section class="bundle-intro compact"><span class="bundle-kicker">المرحلة 2 من 2</span><h1>الباقة ديالك واجدة 🎉</h1><p>راجع الاختيارات ديالك قبل ما تكمل الطلب.</p></section><div class="bundle-review"><div class="bundle-review-items">'+items.map(p=>'<div class="bundle-review-item"><img src="'+esc(p.images?.[0]?.src||"")+'" alt="'+esc(p.name)+'"><div><b>'+esc(p.name)+'</b><small>تاتو ضمن الباقة</small></div><button onclick="window.TATTOOUIBundle.remove(\''+p.dbId+'\')">حذف</button></div>').join("")+'</div><div class="bundle-review-total"><span>'+esc(offer.name)+' · '+items.length+' تاتو</span><strong>'+money(offer.bundle_price)+'</strong></div>'+(offer.gift_enabled?'<div class="bundle-gift">🎁 '+esc(offer.gift_message||"هدية مجانية مع الباقة ديالك")+'</div>':'')+'<p class="bundle-shipping-note">التوصيل حسب شروط التوصيل المعمول بها فالموقع.</p><button class="bundle-btn wide" onclick="window.TATTOOUIBundle.checkout()">كمّل الشراء</button></div>';
+    const nextOffer=promoSettings?.upgrade_enabled===false?null:offers.filter(o=>Number(o.tattoo_quantity)>Number(offer.tattoo_quantity)).sort((a,b)=>Number(a.tattoo_quantity)-Number(b.tattoo_quantity))[0];
+    const priceDiff=nextOffer?Number(nextOffer.bundle_price)-Number(offer.bundle_price):0;
+    const upgradeMarkup=nextOffer&&priceDiff>0?'<div class="bundle-upgrade"><span class="bundle-kicker">ترقية اختيارية</span><b>زيد غير '+money(priceDiff)+' وخد '+(Number(nextOffer.tattoo_quantity)-Number(offer.tattoo_quantity))+' تاتو آخرين</b><button class="bundle-btn ghost" onclick="window.TATTOOUIBundle.upgrade(\''+esc(nextOffer.offer_key)+'\')">طوّر الباقة ديالك</button></div>':'';
+    if(upgradeMarkup)track("upgrade_viewed",{tattoo_quantity:nextOffer.tattoo_quantity,bundle_price:nextOffer.bundle_price});
+    root.innerHTML='<button class="bundle-back" onclick="window.TATTOOUIBundle.edit()">← رجع للاختيار</button><section class="bundle-intro compact"><span class="bundle-kicker">المرحلة 2 من 2</span><h1>الباقة ديالك واجدة 🎉</h1><p>راجع الاختيارات ديالك قبل ما تكمل الطلب.</p></section><div class="bundle-review"><div class="bundle-review-items">'+items.map(p=>'<div class="bundle-review-item"><img src="'+esc(p.images?.[0]?.src||"")+'" alt="'+esc(p.name)+'"><div><b>'+esc(p.name)+'</b><small>تاتو ضمن الباقة</small></div><button onclick="window.TATTOOUIBundle.remove(\''+p.dbId+'\')">حذف</button></div>').join("")+'</div><div class="bundle-review-total"><span>'+esc(offer.name)+' · '+items.length+' تاتو</span><strong>'+money(offer.bundle_price)+'</strong></div>'+(offer.gift_enabled?'<div class="bundle-gift">🎁 '+esc(offer.gift_message||"هدية مجانية مع الباقة ديالك")+'</div>':'')+upgradeMarkup+'<p class="bundle-shipping-note">التوصيل حسب شروط التوصيل المعمول بها فالموقع.</p><button class="bundle-btn wide" onclick="window.TATTOOUIBundle.checkout()">كمّل الشراء</button></div>';
+  }
+  function upgrade(key){
+    const next=offers.find(o=>o.offer_key===key);if(!next||!draft)return;
+    draft.offer_key=next.offer_key;draft.offer_snapshot=next;draft.step="select";currentStep="select";persist();
+    track("upgrade_accepted",{tattoo_quantity:next.tattoo_quantity,bundle_price:next.bundle_price,selected_count:draft.selected_ids.length});
+    draw();
   }
   function review(){
     const offer=selectedOffer();if(!offer||draft.selected_ids.length!==Number(offer.tattoo_quantity))return;
@@ -210,7 +222,7 @@
   function complete(){localStorage.removeItem(STORAGE_KEY);draft=null;currentStep="offers";}
   window.TATTOOUIBundle={
     render,choose,toggle,review,edit,remove,backToOffers,checkout,search:searchFor,filter:filterBy,
-    getCheckoutDraft,complete,refresh:draw,maybePopup,dismissPopup,editFromCheckout
+    getCheckoutDraft,complete,refresh:draw,maybePopup,dismissPopup,editFromCheckout,upgrade
   };
   const style=document.createElement("style");
   style.textContent=`
@@ -240,7 +252,7 @@
   .bundle-product-name{display:block;font-size:12px;font-weight:800;line-height:1.35;margin:10px 0 5px;min-height:32px}.bundle-product small{color:#777;font-size:11px}
   .bundle-sticky{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid #ddd8cf;padding:12px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 -8px 24px #0000000c}
   .bundle-sticky>div{display:flex;flex-direction:column;gap:3px}.bundle-sticky b{font-size:15px}.bundle-sticky span{font-size:11px;color:#777}
-  .bundle-checkout .checkout-qty,.bundle-checkout .checkout-remove,.bundle-checkout .checkout-item-price b{display:none!important}.bundle-checkout .checkout-item-meta{font-weight:700;color:#6b6257}.bundle-checkout-banner{background:#f6f1e8;border:1px solid #e8dfd0;border-radius:12px;padding:13px 16px;margin:16px 0;font-weight:700;line-height:1.7}\n  .bundle-review{max-width:680px;margin:auto;background:#fff;border:1px solid #e0dbd2;border-radius:16px;padding:20px}.bundle-review-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eee}.bundle-review-item img{width:58px;height:58px;object-fit:cover;border-radius:8px}.bundle-review-item div{flex:1}.bundle-review-item small{display:block;color:#777;margin-top:4px}.bundle-review-item button{border:0;background:none;color:#8c3933;font-size:12px}
+  .bundle-checkout .checkout-qty,.bundle-checkout .checkout-remove,.bundle-checkout .checkout-item-price b{display:none!important}.bundle-checkout .checkout-item-meta{font-weight:700;color:#6b6257}.bundle-checkout-banner{background:#f6f1e8;border:1px solid #e8dfd0;border-radius:12px;padding:13px 16px;margin:16px 0;font-weight:700;line-height:1.7}\n  .bundle-upgrade{display:flex;flex-direction:column;gap:9px;padding:16px;margin:14px 0;background:#f7f5ef;border:1px solid #e7e1d6;border-radius:12px}.bundle-upgrade b{font-size:14px;line-height:1.5}.bundle-btn.ghost{background:#fff;color:#111;border:1px solid #111}\n  .bundle-review{max-width:680px;margin:auto;background:#fff;border:1px solid #e0dbd2;border-radius:16px;padding:20px}.bundle-review-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eee}.bundle-review-item img{width:58px;height:58px;object-fit:cover;border-radius:8px}.bundle-review-item div{flex:1}.bundle-review-item small{display:block;color:#777;margin-top:4px}.bundle-review-item button{border:0;background:none;color:#8c3933;font-size:12px}
   .bundle-review-total{display:flex;justify-content:space-between;align-items:center;padding:18px 0;font-size:14px}.bundle-review-total strong{font-size:22px}.bundle-shipping-note{font-size:12px;color:#777}
   .bundle-empty{text-align:center;max-width:600px;margin:12vh auto;padding:20px}.bundle-empty h1{font:600 38px "Playfair Display",serif}.bundle-empty p{color:#777;line-height:1.7}.bundle-loading,.bundle-no-results{text-align:center;padding:55px;color:#777}
   @media(max-width:800px){.bundle-content{padding:24px 14px}.bundle-offers{grid-template-columns:1fr}.bundle-offer{min-height:0;padding:20px}.bundle-offer.featured{transform:none;order:-1}.bundle-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bundle-intro h1{font-size:38px}.bundle-sticky .bundle-btn{min-width:54%;padding:13px 12px;font-size:12px}}
