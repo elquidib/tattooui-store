@@ -296,7 +296,8 @@ BEGIN
     v_bundle_remaining := v_bundle_price;
   END IF;
 
-  IF v_subtotal >= 160 THEN
+  -- Bundle promotions always include free delivery, including the 139 DH tier.
+  IF p_bundle_offer_key IS NOT NULL OR v_subtotal >= 160 THEN
     v_shipping := 0;
   END IF;
 
