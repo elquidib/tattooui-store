@@ -959,9 +959,9 @@ function initTattooMotion(){
 function bundleView(){
   const isArabic=currentLanguage==="ar",isFrench=currentLanguage==="fr";
   const kicker="";
-  const headline=isArabic?"اختار الباقة ديالك":isFrench?"Composez votre pack":"Build your own bundle";
+  const headline=isArabic?"باقة على ذوقك":isFrench?"Composez votre pack":"Build your own bundle";
   const intro="";
-  return '<div class="view active bundle-view" dir="rtl">'+header()+'<main class="bundle-shell"><div class="bundle-how"><div><b>١</b><span>تصفّح التصاميم</span></div><i>←</i><div><b>٢</b><span>اختار 3 وشوم</span></div><i>←</i><div><b>٣</b><span>راجع باقتك</span></div></div><section class="bundle-hero"><div class="bundle-kicker">'+kicker+'</div><h1>'+headline+'</h1><p>'+intro+'</p><div id="bundleOfferContent" aria-live="polite"><div class="bundle-loading">'+(isArabic?'جارٍ تحميل العرض…':isFrench?'Chargement de l’offre…':'Loading offer…')+'</div></div></section></main>'+footer()+'</div>';
+  return '<div class="view active bundle-view" dir="rtl">'+header()+'<main class="bundle-shell"><section class="bundle-hero"><h1>'+headline+'</h1><div id="bundleOfferContent" aria-live="polite"><div class="bundle-loading">'+(isArabic?'لحظة ونوجدولك الباقات…':isFrench?'Chargement de l’offre…':'Loading offer…')+'</div></div></section></main>'+footer()+'</div>';
 }
 function bundleUnavailableMarkup(message){
   return '<div class="bundle-state"><div class="bundle-state-mark">✦</div><h2>'+(currentLanguage==="ar"?"هذا العرض غير متاح حالياً":currentLanguage==="fr"?"Cette offre n’est pas disponible":"This offer is not available")+'</h2><p>'+esc(message||"Please check the campaign link or come back later.")+'</p><a class="btn ghost" href="#/" onclick="home();return false">'+(currentLanguage==="ar"?"العودة للمتجر":currentLanguage==="fr"?"Retour à la boutique":"Back to shop")+'</a></div>';
@@ -1090,14 +1090,14 @@ function bundleOfferMarkup(offer){
   }).join("");
   const enough=eligible.length>=count;
   const progress=Math.min(100,Math.round(selected/count*100));
-  const status=enough?'كاينين '+eligible.length+' تصاميم متاحة. اختار '+count+' تصاميم مختلفة.':'ما كايناش تصاميم كافية متاحة لهاد الباقة حالياً.';
-  const subtitle=offer.subtitle?'<p class="bundle-picker-subtitle">'+esc(offer.subtitle)+'</p>':'';
+  const status=enough?'اختار '+count+' تصاميم مختلفة.':'التصاميم غير متاحة حالياً.';
+  const subtitle='';
   return '<div class="bundle-offer-card bundle-picker-clean">'+
-    '<div class="bundle-picker-heading"><button type="button" class="bundle-back-packs" onclick="backToBundleTiers()">→ تغيير الباقة</button><span class="bundle-badge">'+count+' وشوم</span><h2>اختار التصاميم ديالك</h2>'+subtitle+'</div>'+
-    '<div class="bundle-picker-summary"><div><strong>'+count+' وشوم</strong><small>'+money(price)+'</small><em>التوصيل مجاني</em></div><div class="bundle-picker-progress"><b dir="ltr">'+selected+' / '+count+'</b><span>تصاميم مختارة</span><div class="bundle-progress-track"><span style="width:'+progress+'%"></span></div></div></div>'+
+    '<div class="bundle-picker-heading"><button type="button" class="bundle-back-packs" onclick="backToBundleTiers()">→ تغيير الباقة</button><span class="bundle-badge">'+count+' وشوم</span><h2>اختار وشومك</h2>'+subtitle+'</div>'+
+    '<div class="bundle-picker-summary"><div><strong>'+count+' وشوم</strong><small>'+money(price)+'</small><em>التوصيل مجاني</em></div><div class="bundle-picker-progress"><b dir="ltr">'+selected+' / '+count+'</b><span>مختارة</span><div class="bundle-progress-track"><span style="width:'+progress+'%"></span></div></div></div>'+
     gift+
     (enough?'<p class="bundle-picker-instruction">'+status+'</p><div class="bundle-select-grid">'+cards+'</div>':'<p class="bundle-no-products">'+status+'</p>')+
-    '<div class="bundle-next-step"><span>'+(selected===count?'كملتي الاختيار ديالك':'باقي ليك '+(count-selected)+' تصاميم')+'</span>'+(selected===count?'<button class="btn" type="button" onclick="beginBundleCheckout()">تأكيد الباقة والمتابعة للطلب ←</button>':'<button class="btn" type="button" disabled>اختار '+count+' تصاميم للمتابعة</button>')+'</div></div>';
+    '<div class="bundle-next-step"><span>'+(selected===count?'باقتك واجدة!':'باقي '+(count-selected)+' اختيارات')+'</span>'+(selected===count?'<button class="btn" type="button" onclick="beginBundleCheckout()">كمّل الطلب ←</button>':'<button class="btn" type="button" disabled>اختار '+count+' تصاميم</button>')+'</div></div>';
 }
 function backToBundleTiers(){
   selectedBundleTierKey="";
@@ -1191,6 +1191,36 @@ function updateSEO(){
 
 
 </body>
+
+<style id="tattooui-bundle-mobile-clarity">
+/* Bundle campaign: concise mobile-first copy, clear contrast, calm editorial palette. */
+.bundle-view{--bundle-ink:#242720;--bundle-muted:#686d62;--bundle-accent:#65704f;--bundle-accent-dark:#46513a;background:linear-gradient(180deg,#f7f6f1 0%,#efeee7 100%);color:var(--bundle-ink)}
+.bundle-view .bundle-shell{max-width:900px;padding-top:clamp(20px,4vw,42px)}
+.bundle-view .bundle-hero>h1{font-size:clamp(30px,5vw,48px);line-height:1.15;margin:4px 0 22px;color:var(--bundle-ink)}
+.bundle-view .bundle-offer-card{padding:clamp(16px,3.5vw,30px);border:1px solid #dedfd4;border-radius:22px;box-shadow:0 12px 36px rgba(35,39,30,.055)}
+.bundle-view .bundle-picker-heading h2{font-size:clamp(21px,3.5vw,27px);margin:8px 0 12px;color:var(--bundle-ink)}
+.bundle-view .bundle-picker-summary{background:#f4f4ee;border:1px solid #e5e6dc;border-radius:14px;padding:13px 15px}
+.bundle-view .bundle-picker-summary>div:first-child strong{font-size:18px;color:var(--bundle-ink)}
+.bundle-view .bundle-picker-summary>div:first-child small{font-size:20px;font-weight:900;color:var(--bundle-ink)}
+.bundle-view .bundle-picker-summary>div:first-child em{color:var(--bundle-accent-dark);font-size:12px}
+.bundle-view .bundle-picker-progress b{color:var(--bundle-accent-dark);font-size:22px}
+.bundle-view .bundle-progress-track{height:7px;background:#e1e3d9}
+.bundle-view .bundle-progress-track span{background:var(--bundle-accent);background-image:none}
+.bundle-view .bundle-gift{background:#f1f2e9;border:1px solid #dfe3d2;border-radius:14px;margin:13px 0;padding:12px 14px}
+.bundle-view .bundle-gift b{color:#39442f;font-size:14px}.bundle-view .bundle-gift small{color:#626b58;font-size:12px}
+.bundle-view .bundle-picker-instruction{margin:10px 0 12px;color:#4e5548;font-size:13px;font-weight:700}
+.bundle-view .bundle-select-grid{gap:10px}
+.bundle-view .bundle-select-card{border-color:#e0e1d8;border-radius:13px;box-shadow:0 3px 12px rgba(35,39,30,.035)}
+.bundle-view .bundle-select-card.is-selected{border:2px solid var(--bundle-accent);box-shadow:0 0 0 2px rgba(101,112,79,.12)}
+.bundle-view .bundle-select-card.is-selected .bundle-select-check{background:var(--bundle-accent);color:#fff}
+.bundle-view .bundle-select-check{color:var(--bundle-accent-dark)}
+.bundle-view .bundle-next-step{margin-top:18px;padding-top:16px}
+.bundle-view .bundle-next-step>span{color:#50564a;font-weight:700;font-size:14px}
+.bundle-view .bundle-next-step .btn{background:#30372b!important;color:#fff!important;border:1px solid #30372b!important;border-radius:12px!important;min-height:52px;font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-weight:800;opacity:1}
+.bundle-view .bundle-next-step .btn:disabled{background:#dfe1d8!important;color:#777d70!important;border-color:#dfe1d8!important}
+.bundle-view .bundle-back-packs{color:var(--bundle-accent-dark);font-size:13px}
+@media(max-width:600px){.bundle-view .bundle-shell{padding:20px 12px 42px}.bundle-view .bundle-hero>h1{margin:2px 0 16px}.bundle-view .bundle-offer-card{border-radius:18px}.bundle-view .bundle-picker-heading h2{font-size:22px}.bundle-view .bundle-picker-instruction{font-size:13px}.bundle-view .bundle-gift{margin:11px 0;padding:10px 12px}.bundle-view .bundle-select-grid{gap:8px}.bundle-view .bundle-next-step .btn{width:100%;min-height:50px}}
+</style>
 </html>
 
 <style id="tattooui-music-button-position-fix">
