@@ -4,7 +4,6 @@
 ALTER TABLE public.bundle_offers
   ADD CONSTRAINT bundle_offer_gift_config_check CHECK (
     NOT is_active
-    OR gift_mode = 'none'
     OR (gift_mode = 'specific_product' AND gift_product_id IS NOT NULL)
     OR (gift_mode IN ('surprise_tattoo','gift_collection') AND gift_collection_id IS NOT NULL)
   );
