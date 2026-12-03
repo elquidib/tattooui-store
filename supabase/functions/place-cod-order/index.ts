@@ -68,6 +68,16 @@ Deno.serve(async (req) => {
       p_items: unknown[];
       p_idempotency_key: string;
       p_discount_code?: string | null;
+      p_bundle?: {
+        offer_key: string;
+        product_ids: string[];
+        session_id?: string;
+        utm_source?: string;
+        utm_medium?: string;
+        utm_campaign?: string;
+        utm_content?: string;
+        utm_term?: string;
+      } | null;
       };
   };
 
@@ -134,7 +144,7 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data, error } = await supabase.rpc("place_cod_order", {
+  const rpcArgs = {
     p_customer_name: order.p_customer_name,
     p_phone: order.p_phone,
     p_city: order.p_city,
@@ -142,8 +152,11 @@ Deno.serve(async (req) => {
     p_notes: order.p_notes ?? null,
     p_items: order.p_items,
     p_idempotency_key: order.p_idempotency_key,
-    p_discount_code: order.p_discount_code ?? null,
-  });
+    p_discount_code: order.p_bundle ? null : (order.p_discount_code ?? null),
+  };
+  const { data, error } = order.p_bundle
+    ? await supabase.rpc("place_cod_bundle_order", { ...rpcArgs, p_bundle: order.p_bundle })
+    : await supabase.rpc("place_cod_order", rpcArgs);
 
   if (error) {
     console.error("COD order RPC error:", error);
