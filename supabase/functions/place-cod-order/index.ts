@@ -68,8 +68,7 @@ Deno.serve(async (req) => {
       p_items: unknown[];
       p_idempotency_key: string;
       p_discount_code?: string | null;
-      bundle_attribution?: Record<string, string> | null;
-    };
+      };
   };
 
   try {
@@ -135,9 +134,7 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const hasBuildBundle = Array.isArray(order.p_items) && order.p_items.some((item: any) => item?.bundle_group_id && item?.bundle_offer_id);
-  const rpcName = hasBuildBundle ? "place_cod_order_with_bundle_builder" : "place_cod_order_with_bundle";
-  const { data, error } = await supabase.rpc(rpcName, {
+  const { data, error } = await supabase.rpc("place_cod_order_with_bundle", {
     p_customer_name: order.p_customer_name,
     p_phone: order.p_phone,
     p_city: order.p_city,
@@ -146,7 +143,6 @@ Deno.serve(async (req) => {
     p_items: order.p_items,
     p_idempotency_key: order.p_idempotency_key,
     p_discount_code: order.p_discount_code ?? null,
-    ...(hasBuildBundle ? { p_attribution: order.bundle_attribution ?? null } : {}),
   });
 
   if (error) {

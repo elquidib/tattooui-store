@@ -27,7 +27,6 @@ jobs:
           Path("/tmp/storefront.js").write_text(inline[-1])
           PY
           node --check /tmp/storefront.js
-          node --check bundle-builder.js
 
       - name: Extract and syntax-check admin JavaScript
         run: |
@@ -41,7 +40,6 @@ jobs:
           Path("/tmp/admin.js").write_text(inline[-1])
           PY
           node --check /tmp/admin.js
-          node --check admin/bundle-builder.js
 
       - name: Run admin smoke assertions
         run: |
@@ -72,57 +70,6 @@ jobs:
             assert item in html, f"Missing admin requirement: {item}"
           assert "p.dbId" not in html, "Stale product identifier binding remains in admin"
           print("Admin smoke checks passed")
-          PY
-
-      - name: Run bundle-system smoke assertions
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          storefront=Path("index.html").read_text()
-          admin=Path("admin/index.html").read_text()
-          bundle=Path("bundle-builder.js").read_text()
-          migration=Path("supabase/migrations/20261201090000_build_bundle_system.sql").read_text()
-          analytics=Path("supabase/migrations/20261201091000_bundle_analytics.sql").read_text()
-          fixes=Path("supabase/migrations/20261201100000_build_bundle_system_fixes.sql").read_text()
-          edge=Path("supabase/functions/place-cod-order/index.ts").read_text()
-          required=[
-            '/bundle-builder.js',
-            'bundle_group_id:r.bundleGroupId',
-            'path.startsWith("/bundle")',
-            'bundle-builder.js?v=20261201-bundle-builder-v2-routefix',
-          ]
-          for item in required:
-            assert item in storefront, f"Missing bundle integration: {item}"
-          assert 'place_cod_order_with_bundle_builder' in edge
-          assert '/admin/bundle-builder.js' in admin
-          assert 'window.renderTattooouiBundle = renderBundle' in bundle
-          assert 'bundle_landing_view' in bundle
-          assert 'bundle_selection_completed' in bundle
-          assert 'const chosen=offer(el.dataset.offer)' in bundle, "Offer click must resolve selected offer before tracking"
-          offer_click=bundle.split('document.querySelectorAll("[data-offer]")',1)[1].split('const change=',1)[0]
-          assert 'current.quantity' not in offer_click and 'current.price' not in offer_click, "Undefined offer-click variable regression"
-          assert 'const availableIds=new Set' in bundle, "Continue must revalidate available selected products"
-          assert 'state.selected.includes(String(p.dbId))' in bundle, "Product IDs must be normalized consistently"
-          assert 'new Set(state.selected).size' in bundle, "Continue must enforce unique selected tattoos"
-          assert 'popupStorage()' in bundle, "Popup dismissal must respect configured frequency"
-          assert 'state.completedAt=null' in bundle, "Starting/upgrading bundles must reset completion state"
-          assert 'selected_count:state.selected.length' in bundle, "Bundle analytics must report selected count separately"
-          assert 'selected_count:Number(extra.selected_count||0)||null' in bundle, "Analytics payload must include selected_count"
-          assert 'state.completedAt=null;state.upgradeDeclined=null' in bundle, "Direct offer link must reset stale completion state"
-          assert 'String(p.dbId)===String(item.product_id)' in bundle, "Checkout bundle metadata must map product IDs robustly"
-          admin_bundle=Path("admin/bundle-builder.js").read_text()
-          assert 'Enabled offers must have unique tattoo quantities.' in admin_bundle
-          assert admin_bundle.count('document.getElementById("addBundleOffer").onclick=')==1, "Duplicate Add Offer handlers"
-          assert admin_bundle.count('rows.querySelectorAll("[data-remove-offer]").forEach')==1, "Duplicate Remove Offer handlers"
-          assert 'const dismiss=()=>{overlay.remove();popupStorage().setItem("tattooui-bundle-popup-dismissed","1")}' in bundle
-          assert 'bundle_system_config' in migration
-          assert 'bundle_utm_campaign' in migration
-          assert 'SECURITY INVOKER' in analytics
-          assert 'bundle_events_public_insert' in analytics
-          assert 'v_discount:=greatest(v_regular_total-v_price,0)' in fixes
-          assert 'Build Your Bundle cannot be combined' in fixes
-          assert Path('_redirects').read_text().startswith('/bundle /index.html 200')
-          print("Bundle-system smoke checks passed")
           PY
 
       - name: Run storefront smoke assertions
