@@ -392,8 +392,8 @@ jobs:
               'bundle-three-idempotency-key-0001',NULL,'3'
             ) x;
             SELECT coalesce(sum(line_total),0) INTO v_line_sum FROM public.order_items WHERE order_id=v_order_id;
-            IF v_subtotal <> 139 OR v_shipping <> 35 OR v_total <> 174 OR v_line_sum <> 139 THEN
-              RAISE EXCEPTION '3-pack price allocation mismatch: %, %, %, %',v_subtotal,v_shipping,v_total,v_line_sum;
+            IF v_subtotal <> 139 OR v_shipping <> 0 OR v_total <> 139 OR v_line_sum <> 139 THEN
+              RAISE EXCEPTION '3-pack price/free-delivery mismatch: %, %, %, %',v_subtotal,v_shipping,v_total,v_line_sum;
             END IF;
 
             SELECT x.order_id,x.subtotal,x.shipping,x.total INTO v_order_id,v_subtotal,v_shipping,v_total
@@ -422,17 +422,25 @@ jobs:
           END $invalidcount$;
           RESET ROLE;
           SET ROLE service_role;
-          DO $$
+          DO $
           DECLARE v_subtotal numeric; v_shipping numeric; v_total numeric;
           BEGIN
             SELECT x.subtotal,x.shipping,x.total INTO v_subtotal,v_shipping,v_total
             FROM public.place_cod_order(
-              'Regular Customer','0712345678','Agadir','Test address',NULL,
-              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":2}]'::jsonb,
-              'regular-test-idempotency-key-0001',NULL
+              'Regular Below Threshold','0712345677','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+              'regular-below-threshold-key-0001',NULL
             ) x;
-            IF v_subtotal <> 198 OR v_shipping <> 0 OR v_total <> 198 THEN RAISE EXCEPTION 'Legacy COD wrapper regression: %, %, %',v_subtotal,v_shipping,v_total; END IF;
-          END $$;
+            IF v_subtotal <> 99 OR v_shipping <> 35 OR v_total <> 134 THEN RAISE EXCEPTION 'Normal checkout below 160 DH must charge 35 DH: %, %, %',v_subtotal,v_shipping,v_total; END IF;
+
+            SELECT x.subtotal,x.shipping,x.total INTO v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Regular Above Threshold','0712345678','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":2}]'::jsonb,
+              'regular-above-threshold-key-0001',NULL
+            ) x;
+            IF v_subtotal <> 198 OR v_shipping <> 0 OR v_total <> 198 THEN RAISE EXCEPTION 'Normal checkout at or above 160 DH must be free: %, %, %',v_subtotal,v_shipping,v_total; END IF;
+          END $;
           RESET ROLE;
           UPDATE public.bundle_offers SET is_active=false WHERE offer_key='5';
           DO $$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Inactive offer must not be public'; END IF; END $$;
