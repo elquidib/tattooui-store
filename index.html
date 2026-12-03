@@ -952,6 +952,29 @@ function bundleUnavailableMarkup(message){
 }
 let activeBundleOffer=null;
 let selectedBundleProductIds=[];
+let bundleCheckoutOffer=null;
+let bundleCheckoutActive=false;
+function readBundleCheckoutContext(){try{return JSON.parse(sessionStorage.getItem('tattooui-bundle-checkout-v1')||'null')}catch(e){return null}}
+function clearBundleCheckoutContext(){sessionStorage.removeItem('tattooui-bundle-checkout-v1');bundleCheckoutOffer=null;bundleCheckoutActive=false}
+function restoreBundleCheckoutCart(){
+  const context=readBundleCheckoutContext();
+  if(!context||!context.offer||!Array.isArray(context.selectedProductIds))return false;
+  const required=Number(context.offer.required_item_count||0);
+  if(context.selectedProductIds.length!==required||required<1)return false;
+  const mapped=context.selectedProductIds.map(id=>products.find(p=>String(p.dbId)===String(id)&&p.status==='active'&&Number(p.stock)>0));
+  if(mapped.some(p=>!p))return false;
+  bundleCheckoutOffer=context.offer;bundleCheckoutActive=true;cart=mapped.map(p=>({id:p.id,qty:1}));return true;
+}
+function beginBundleCheckout(){
+  if(!activeBundleOffer)return;
+  const required=Number(activeBundleOffer.required_item_count||0);
+  if(selectedBundleProductIds.length!==required){toast(currentLanguage==='ar'?'اختار جميع التصاميم المطلوبة أولاً':currentLanguage==='fr'?'Sélectionnez tous les designs requis':'Select all required designs first');return}
+  const context={version:1,offer:activeBundleOffer,selectedProductIds:[...selectedBundleProductIds]};
+  sessionStorage.setItem('tattooui-bundle-checkout-v1',JSON.stringify(context));
+  if(!restoreBundleCheckoutCart()){sessionStorage.removeItem('tattooui-bundle-checkout-v1');toast(currentLanguage==='ar'?'تعذر تحميل بعض التصاميم. حدّث الصفحة وحاول مجدداً.':currentLanguage==='fr'?'Certains designs ne sont plus disponibles. Actualisez la page.':'Some designs are no longer available. Refresh and try again.');return}
+  sessionStorage.removeItem('tattooui-checkout-key');sessionStorage.removeItem('tattooui-purchase-event-id');
+  location.hash='/checkout';render();window.scrollTo({top:0,behavior:'instant'});
+}
 function bundleDraftStorageKey(offerKey){return "tattooui-bundle-draft-v1:"+String(offerKey||"")}
 function restoreBundleDraft(offer){
   try{
@@ -1001,7 +1024,7 @@ function bundleOfferMarkup(offer){
     gift+
     '<div class="bundle-select-progress"><div><b>'+selected+' / '+count+'</b><span>'+(ar?'تم الاختيار':fr?'sélectionnés':'selected')+'</span></div><div class="bundle-progress-track"><span style="width:'+progress+'%"></span></div><small>'+status+'</small></div>'+
     (enough?'<div class="bundle-select-grid">'+cards+'</div>':'<p class="bundle-no-products">'+status+'</p>')+
-    '<div class="bundle-next-step"><span>'+(selected===count?(ar?'تم حفظ اختياراتك على هذا الجهاز.':fr?'Votre sélection est enregistrée sur cet appareil.':'Your selection is saved on this device.'):(ar?'يمكنك تغيير اختياراتك في أي وقت.':fr?'Vous pouvez modifier votre sélection à tout moment.':'You can change your selections at any time.'))+'</span><button class="btn" type="button" disabled>'+(ar?'الدفع قريباً':fr?'Paiement bientôt disponible':'Secure checkout coming soon')+'</button></div></div>';
+    '<div class="bundle-next-step"><span>'+(selected===count?(ar?'تم حفظ اختياراتك على هذا الجهاز.':fr?'Votre sélection est enregistrée sur cet appareil.':'Your selection is saved on this device.'):(ar?'يمكنك تغيير اختياراتك في أي وقت.':fr?'Vous pouvez modifier votre sélection à tout moment.':'You can change your selections at any time.'))+'</span><button class="btn" type="button" onclick="beginBundleCheckout()" '+(selected===count?'':'disabled')+'>'+(ar?'متابعة إلى إتمام الطلب':fr?'Continuer vers le paiement':'Continue to secure checkout')+'</button></div></div>';
 }
 let bundleOfferRequestId=0;
 async function loadBundleOffer(offerKey){
@@ -1038,7 +1061,7 @@ function normalizeExternalBundleUrl(){
   }
 }
 
-function render(){const path=location.hash.replace(/^#/,"")||"/";currentLanguage=localStorage.getItem("tattooui-language")||"fr";let app=document.getElementById("app");if(path.split("?")[0]==="/bundle"){app.innerHTML=bundleView();loadBundleOffer(new URLSearchParams(path.split("?")[1]||"").get("offer"))}else if(path.startsWith("/product/")){const p=products.find(x=>x.id===Number(path.split("/")[2]));app.innerHTML=p?productView(p):homeView();if(p&&p.dbId)metaTrack("ViewContent",{content_ids:[String(p.dbId)],content_type:"product",content_name:p.name,value:Number(p.price),currency:"MAD"})}else if(path==="/checkout"){app.innerHTML=checkoutView()}else if(path.startsWith("/order-confirmed/")){app.innerHTML=confirmationView(path.split("/")[2]||"")}else if(["/privacy","/terms","/returns","/shipping","/contact"].includes(path)){app.innerHTML=legalView(path.slice(1))}else app.innerHTML=homeView();applyLanguage();updateBadge();renderCart();hydrateDeferredStory();initTattooMotion()}
+function render(){const path=location.hash.replace(/^#/,"")||"/";currentLanguage=localStorage.getItem("tattooui-language")||"fr";let app=document.getElementById("app");if(path!=="/checkout"&&path.split("?")[0]!=="/bundle"&&bundleCheckoutActive){clearBundleCheckoutContext();cart=JSON.parse(localStorage.getItem("tattooui-cart")||"[]")}if(path.split("?")[0]==="/bundle"){bundleCheckoutActive=false;cart=JSON.parse(localStorage.getItem("tattooui-cart")||"[]");app.innerHTML=bundleView();loadBundleOffer(new URLSearchParams(path.split("?")[1]||"").get("offer"))}else if(path.startsWith("/product/")){const p=products.find(x=>x.id===Number(path.split("/")[2]));app.innerHTML=p?productView(p):homeView();if(p&&p.dbId)metaTrack("ViewContent",{content_ids:[String(p.dbId)],content_type:"product",content_name:p.name,value:Number(p.price),currency:"MAD"})}else if(path==="/checkout"){if(readBundleCheckoutContext()){if(!restoreBundleCheckoutCart()){app.innerHTML='<div class="view active">'+header()+'<main class="checkout"><h1>Preparing your bundle…</h1><p>Loading your selected designs. Please wait.</p></main>'+footer()+'</div>'}else app.innerHTML=checkoutView()}else{bundleCheckoutActive=false;cart=JSON.parse(localStorage.getItem("tattooui-cart")||"[]");app.innerHTML=checkoutView()}}else if(path.startsWith("/order-confirmed/")){app.innerHTML=confirmationView(path.split("/")[2]||"")}else if(["/privacy","/terms","/returns","/shipping","/contact"].includes(path)){app.innerHTML=legalView(path.slice(1))}else app.innerHTML=homeView();applyLanguage();updateBadge();renderCart();hydrateDeferredStory();initTattooMotion()}
 function updateSEO(){
   const path=location.hash.replace(/^#/,"")||"/";
   const base="https://tattooui.com";
