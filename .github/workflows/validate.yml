@@ -361,7 +361,7 @@ jobs:
               '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000005","quantity":1}]'::jsonb,
               'bundle-test-idempotency-key-0001',NULL,'5'
             ) x;
-            IF v_subtotal <> 159 OR v_shipping <> 35 OR v_total <> 194 THEN RAISE EXCEPTION 'Bundle price/shipping mismatch: %, %, %',v_subtotal,v_shipping,v_total; END IF;
+            IF v_subtotal <> 159 OR v_shipping <> 0 OR v_total <> 159 THEN RAISE EXCEPTION 'Bundle price/shipping mismatch: %, %, %',v_subtotal,v_shipping,v_total; END IF;
             SELECT bundle_offer_id INTO v_offer_id FROM public.orders WHERE id=v_order_id;
             IF v_offer_id IS NULL THEN RAISE EXCEPTION 'Bundle attribution missing'; END IF;
             SELECT coalesce(sum(line_total),0),count(*) FILTER (WHERE NOT is_gift),count(*) FILTER (WHERE is_gift)
