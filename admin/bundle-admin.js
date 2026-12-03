@@ -5,17 +5,18 @@
   function localDate(v){if(!v)return '';const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
   function toggleEligibility(){ $('bundleEligibilityBox').classList.toggle('hidden',$('bundleAllProducts').checked); }
   function toggleGift(){ $('bundleGiftFields').classList.toggle('hidden',!$('bundleGiftEnabled').checked); toggleGiftType(); }
-  function toggleGiftType(){ $('bundleGiftProductWrap').classList.toggle('hidden',$('bundleGiftType').value!=='specific_product'); }
+  function toggleGiftType(){ const type=$('bundleGiftType').value;$('bundleGiftProductWrap').classList.toggle('hidden',type!=='specific_product');$('bundleGiftCollectionWrap').classList.toggle('hidden',type!=='gift_collection'); }
   function renderProducts(selected){
     const ids=new Set(selected||[]);
     $('bundleEligibleProducts').innerHTML=(products||[]).filter(p=>p.status==='active').map(p=>'<label class="collection-check"><input type="checkbox" value="'+p.id+'" '+(ids.has(p.id)?'checked':'')+'> <span>'+esc(p.name)+'</span></label>').join('');
     $('bundleGiftProduct').innerHTML='<option value="">Select a gift product</option>'+(products||[]).filter(p=>p.status==='active').map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+money(p.price)+' DH · stock '+p.stock+'</option>').join('');
+    $('bundleGiftCollection').innerHTML='<option value="">Select a gift collection</option>'+(collections||[]).filter(x=>x.status==='active').map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
   }
   function reset(){
     $('bundleEditorTitle').textContent='Add bundle offer';$('bundleOfferId').value='';$('bundleOfferKey').value='';$('bundleOfferName').value='';
     $('bundleOfferQty').value=5;$('bundleOfferPrice').value=159;$('bundleOfferBadge').value='';$('bundleOfferSort').value=offers.length+1;
     $('bundleOfferDescription').value='';$('bundleOfferEnabled').checked=false;$('bundleOfferFeatured').checked=false;$('bundleAllProducts').checked=true;
-    $('bundleGiftEnabled').checked=false;$('bundleGiftType').value='surprise_tattoo';$('bundleGiftProduct').value='';$('bundleGiftName').value='';
+    $('bundleGiftEnabled').checked=false;$('bundleGiftType').value='surprise_tattoo';$('bundleGiftProduct').value='';$('bundleGiftCollection').value='';$('bundleGiftName').value='';
     $('bundleGiftMessage').value='هدية مجانية مع الباقة ديالك';$('bundleOfferStarts').value='';$('bundleOfferEnds').value='';
     $('bundleEditorMessage').textContent='';renderProducts([]);toggleEligibility();toggleGift();
   }
@@ -58,7 +59,7 @@
     $('bundleOfferBadge').value=o.badge||'';$('bundleOfferSort').value=o.sort_order;$('bundleOfferDescription').value=o.description||'';
     $('bundleOfferEnabled').checked=!!o.enabled;$('bundleOfferFeatured').checked=!!o.is_featured;$('bundleAllProducts').checked=!!o.all_active_products;
     $('bundleGiftEnabled').checked=!!o.gift_enabled;$('bundleGiftType').value=o.gift_type||'surprise_tattoo';
-    $('bundleGiftName').value=o.gift_name||'';$('bundleGiftMessage').value=o.gift_message||'';
+    $('bundleGiftName').value=o.gift_name||'';$('bundleGiftMessage').value=o.gift_message||'';$('bundleGiftCollection').value=o.gift_collection_id||'';
     $('bundleOfferStarts').value=localDate(o.starts_at);$('bundleOfferEnds').value=localDate(o.ends_at);
     renderProducts(links.filter(x=>x.offer_id===id).map(x=>x.product_id));$('bundleGiftProduct').value=o.gift_product_id||'';
     toggleEligibility();toggleGift();
@@ -67,18 +68,19 @@
     const id=$('bundleOfferId').value,key=$('bundleOfferKey').value.trim(),name=$('bundleOfferName').value.trim();
     const qty=Number($('bundleOfferQty').value),price=Number($('bundleOfferPrice').value),all=$('bundleAllProducts').checked;
     const selected=[...$('bundleEligibleProducts').querySelectorAll('input:checked')].map(x=>x.value);
-    const giftEnabled=$('bundleGiftEnabled').checked,offerEnabled=$('bundleOfferEnabled').checked,type=$('bundleGiftType').value,giftProduct=$('bundleGiftProduct').value||null;
+    const giftEnabled=$('bundleGiftEnabled').checked,offerEnabled=$('bundleOfferEnabled').checked,type=$('bundleGiftType').value,giftProduct=$('bundleGiftProduct').value||null,giftCollection=$('bundleGiftCollection').value||null;
     const msg=$('bundleEditorMessage');msg.className='hint';msg.textContent='';
     if(!/^[a-z0-9-]{2,50}$/.test(key)||!name||!Number.isInteger(qty)||qty<1||qty>20||!Number.isFinite(price)||price<0){msg.textContent='Check the key, name, quantity and price.';return}
     if(!all&&!selected.length){msg.textContent='Choose eligible tattoos or enable all active products.';return}
     if(giftEnabled&&type==='specific_product'&&!giftProduct){msg.textContent='Choose a gift product.';return}
+    if(giftEnabled&&type==='gift_collection'&&!giftCollection){msg.textContent='Choose a gift collection.';return}
     const start=$('bundleOfferStarts').value?new Date($('bundleOfferStarts').value).toISOString():null;
     const end=$('bundleOfferEnds').value?new Date($('bundleOfferEnds').value).toISOString():null;
     if(start&&end&&new Date(end)<=new Date(start)){msg.textContent='End date must be after start date.';return}
     const payload={offer_key:key,name,description:$('bundleOfferDescription').value.trim(),tattoo_quantity:qty,bundle_price:price,
       badge:$('bundleOfferBadge').value.trim()||null,is_featured:$('bundleOfferFeatured').checked,enabled:offerEnabled,
       all_active_products:all,gift_enabled:giftEnabled,gift_type:giftEnabled?type:null,
-      gift_product_id:giftEnabled&&type==='specific_product'?giftProduct:null,gift_name:$('bundleGiftName').value.trim()||null,
+      gift_product_id:giftEnabled&&type==='specific_product'?giftProduct:null,gift_collection_id:giftEnabled&&type==='gift_collection'?giftCollection:null,gift_name:$('bundleGiftName').value.trim()||null,
       gift_message:$('bundleGiftMessage').value.trim(),starts_at:start,ends_at:end,
       sort_order:Number($('bundleOfferSort').value)||0,updated_at:new Date().toISOString()};
     const result=id?await db.from('bundle_offers').update(payload).eq('id',id).select().single():await db.from('bundle_offers').insert(payload).select().single();
