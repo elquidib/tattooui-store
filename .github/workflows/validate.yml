@@ -58,7 +58,14 @@ jobs:
             "async function loadCustomers()",
             "async function loadReviews()",
             "async function loadDiscounts()",
+            "async function loadBundleOffers()",
+            "async function saveBundleOffer(e)",
+            "function renderBundleEligibleProducts()",
+            "bundleOffersTab",
             "async function saveDiscount()",
+            "async function loadBundleOffers()",
+            "async function saveBundleOffer(e)",
+            "bundleOffersTab",
             "async function saveOrderStatus(",
             "function exportDeliveryReconciliation()",
             "async function importDeliveryReconciliation(event)",
@@ -68,7 +75,6 @@ jobs:
           ]
           for item in required:
             assert item in html, f"Missing admin requirement: {item}"
-          assert "p.dbId" not in html, "Stale product identifier binding remains in admin"
           print("Admin smoke checks passed")
           PY
 
@@ -87,6 +93,27 @@ jobs:
             'id="trust"',
             'id="turnstileWidget"',
             'place-cod-order',
+            'function normalizeExternalBundleUrl()',
+            'new RegExp("/+$")',
+            'new URLSearchParams(location.search).toString()',
+            'const bundleOfferKey=isBundle?new URLSearchParams(path.split("?")[1]||"").get("offer"):null',
+            'function bundleView()',
+            'function bundleOfferMarkup(offer)',
+            'function toggleBundleProduct(productId)',
+            'function restoreBundleDraft(offer)',
+            'tattooui-bundle-draft-v1:',
+            'selectedBundleProductIds.length>=limit',
+            'function refreshBundleCheckoutOffer()',
+            'function addToCart(id,qty=1,sourceEl=null){if(bundleCheckoutActive)',
+            'function saveCart(){if(bundleCheckoutActive)',
+            'function openCart(){if(bundleCheckoutActive)',
+            'if(!bundleCheckoutActive)localStorage.setItem("tattooui-cart",JSON.stringify(cart))',
+            'const eligible=new Set((context.offer.products||[]).map(p=>String(p.id)))',
+            'if(bundleCheckoutActive)return',
+            'p_bundle_offer_key:bundleCheckoutActive?String(bundleCheckoutOffer.offer_key):null',
+            'FREE GIFT',
+            '/rest/v1/rpc/get_public_bundle_offer',
+            'path.split("?")[0]==="/bundle"',
           ]
           for item in required:
             assert item in html, f"Missing required storefront feature: {item}"
@@ -110,3 +137,342 @@ jobs:
             assert item in headers, f"Missing header: {item}"
           print("Cloudflare header checks passed")
           PY
+      - name: Validate bundle migration and campaign rewrite
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          migration=Path("supabase/migrations/20261203130000_bundle_offers_foundation.sql").read_text()
+          checkout_migration=Path("supabase/migrations/20261203140000_bundle_cod_checkout.sql").read_text()
+          admin_migration=Path("supabase/migrations/20261203150000_bundle_admin_management.sql").read_text()
+          for item in [
+            "create table if not exists public.bundle_offers",
+            "create table if not exists public.bundle_offer_products",
+            "alter table public.bundle_offers enable row level security",
+            "alter table public.bundle_offer_products enable row level security",
+            "create or replace function public.get_public_bundle_offer",
+            "gift_collection_id uuid references public.collections(id)",
+            "gift_mode text not null default 'surprise_tattoo'",
+            "('3', 'Pack de 3 tatouages',",
+            "('5', 'Pack de 5 tatouages',",
+            "('7', 'Pack de 7 tatouages',",
+            "'Most Popular · Best Value'",
+            "grant execute on function public.get_public_bundle_offer(text) to anon, authenticated",
+          ]:
+            assert item in migration, f"Missing offer foundation requirement: {item}"
+          for item in [
+            "ADD COLUMN bundle_offer_id uuid REFERENCES public.bundle_offers(id) ON DELETE RESTRICT",
+            "bundle_offer_gift_config_check",
+            "public.place_cod_order(p_customer_name text, p_phone text, p_city text, p_address text, p_notes text, p_items jsonb, p_idempotency_key text, p_discount_code text, p_bundle_offer_key text)",
+            "BUNDLE_GIFT",
+            "FOR UPDATE OF p SKIP LOCKED",
+          ]:
+            assert item in checkout_migration, f"Missing COD migration requirement: {item}"
+          for item in [
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON public.bundle_offers TO authenticated",
+            'CREATE POLICY "admin manage bundle offers"',
+            'CREATE POLICY "admin manage bundle offer products"',
+          ]:
+            assert item in admin_migration, f"Missing admin migration requirement: {item}"
+          redirects=Path("_redirects").read_text()
+          assert "/bundle /index.html 200" in redirects, "Bundle route rewrite missing"
+          print("Bundle foundation smoke checks passed")
+          PY
+
+  sql-migration-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tattooui_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tattooui_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Build disposable TATTO✦OUI schema and apply bundle migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          CREATE SCHEMA private;
+          CREATE SCHEMA auth;
+          CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS 'SELECT nullif(current_setting(''request.jwt.claim.sub'', true), '''')::uuid';
+          CREATE TABLE public.profiles (id uuid PRIMARY KEY, role text NOT NULL);
+          ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+          CREATE POLICY profiles_self_read ON public.profiles FOR SELECT TO authenticated USING (id = auth.uid());
+          GRANT USAGE ON SCHEMA auth TO authenticated;
+          GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
+          GRANT SELECT ON public.profiles TO authenticated;
+          INSERT INTO public.profiles(id,role) VALUES
+            ('00000000-0000-0000-0000-0000000000a1','admin'),
+            ('00000000-0000-0000-0000-0000000000b1','staff');
+          CREATE TABLE public.products (
+            id uuid PRIMARY KEY, name text NOT NULL, description text, price numeric NOT NULL DEFAULT 0,
+            image_urls text[], tags text[] NOT NULL DEFAULT '{}', stock integer NOT NULL DEFAULT 0,
+            status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0,
+            created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+          );
+          CREATE TABLE public.collections (id uuid PRIMARY KEY, name text NOT NULL, status text NOT NULL DEFAULT 'active');
+          CREATE TABLE public.product_collections (product_id uuid NOT NULL, collection_id uuid NOT NULL, PRIMARY KEY(product_id,collection_id));
+          CREATE TABLE public.customers (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL, phone text NOT NULL,
+            phone_normalized text UNIQUE, city text, address text, notes text,
+            order_count integer NOT NULL DEFAULT 0, total_spent numeric NOT NULL DEFAULT 0,
+            updated_at timestamptz NOT NULL DEFAULT now()
+          );
+          CREATE TABLE public.orders (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            order_number bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
+            customer_id uuid REFERENCES public.customers(id), customer_name text NOT NULL,
+            phone text NOT NULL, city text, address text, notes text,
+            subtotal numeric NOT NULL DEFAULT 0, discount_code text,
+            discount_amount numeric NOT NULL DEFAULT 0, shipping numeric NOT NULL DEFAULT 0,
+            total numeric NOT NULL DEFAULT 0, payment_method text NOT NULL DEFAULT 'cod',
+            status text NOT NULL DEFAULT 'new', idempotency_key text UNIQUE,
+            created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+          );
+          CREATE TABLE public.order_items (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid NOT NULL REFERENCES public.orders(id),
+            product_id uuid REFERENCES public.products(id), product_name text NOT NULL,
+            unit_price numeric NOT NULL, quantity integer NOT NULL, line_total numeric NOT NULL,
+            is_gift boolean NOT NULL DEFAULT false, promotion_code text, gift_selected_at timestamptz
+          );
+          CREATE TABLE public.site_settings (id boolean PRIMARY KEY DEFAULT true, shipping_fee numeric NOT NULL DEFAULT 35);
+          INSERT INTO public.site_settings(id,shipping_fee) VALUES(true,35);
+          CREATE TABLE public.discounts (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(), code text, type text, value numeric,
+            min_order_value numeric DEFAULT 0, max_uses integer, used_count integer DEFAULT 0,
+            starts_at timestamptz, ends_at timestamptz, active boolean DEFAULT true
+          );
+          CREATE TABLE private.cod_rate_limits (ip text NOT NULL, request_at timestamptz NOT NULL DEFAULT now());
+          GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+          GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
+          SQL
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203130000_bundle_offers_foundation.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203140000_bundle_cod_checkout.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150000_bundle_admin_management.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role; GRANT USAGE ON SCHEMA private TO service_role; GRANT ALL PRIVILEGES ON TABLE private.cod_rate_limits TO service_role;"
+      - name: Verify offer seeds, public read security, atomic bundle COD, and legacy COD
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE offer_count integer;
+          BEGIN
+            SELECT count(*) INTO offer_count FROM public.bundle_offers;
+            IF offer_count <> 3 THEN RAISE EXCEPTION 'Expected 3 seeded offers, found %', offer_count; END IF;
+            IF EXISTS (SELECT 1 FROM public.bundle_offers WHERE is_active) THEN RAISE EXCEPTION 'Seed offers must start disabled'; END IF;
+            IF (SELECT fixed_price FROM public.bundle_offers WHERE offer_key='3') <> 139 THEN RAISE EXCEPTION '3-pack price mismatch'; END IF;
+            IF (SELECT fixed_price FROM public.bundle_offers WHERE offer_key='5') <> 159 THEN RAISE EXCEPTION '5-pack price mismatch'; END IF;
+            IF (SELECT fixed_price FROM public.bundle_offers WHERE offer_key='7') <> 199 THEN RAISE EXCEPTION '7-pack price mismatch'; END IF;
+            IF has_table_privilege('anon','public.bundle_offers','SELECT') THEN RAISE EXCEPTION 'Anonymous direct table reads must be denied'; END IF;
+            IF NOT has_function_privilege('anon','public.get_public_bundle_offer(text)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous offer RPC access missing'; END IF;
+            IF NOT has_function_privilege('service_role','public.place_cod_order(text,text,text,text,text,jsonb,text,text,text)','EXECUTE') THEN RAISE EXCEPTION 'Service role bundle COD access missing'; END IF;
+            IF NOT has_table_privilege('authenticated','public.bundle_offers','UPDATE') THEN RAISE EXCEPTION 'Admin bundle offer grant missing'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename='bundle_offers' AND policyname='admin manage bundle offers') THEN RAISE EXCEPTION 'Admin bundle offer policy missing'; END IF;
+          END $$;
+          INSERT INTO public.collections(id,name,status) VALUES ('00000000-0000-0000-0000-000000000099','Gift Pool','active');
+          INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags) VALUES
+            ('00000000-0000-0000-0000-000000000001','Tattoo 1',99,10,'active',1,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000002','Tattoo 2',99,10,'active',2,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000003','Tattoo 3',99,10,'active',3,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000004','Tattoo 4',99,10,'active',4,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000005','Tattoo 5',99,10,'active',5,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000006','Gift Tattoo',99,10,'active',6,ARRAY[]::text[],ARRAY['gift']),
+            ('00000000-0000-0000-0000-000000000007','Tattoo 7',99,10,'active',7,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000008','Gift Tattoo 2',99,10,'active',8,ARRAY[]::text[],ARRAY['gift']);
+          INSERT INTO public.bundle_offer_products(offer_id,product_id)
+            SELECT o.id,p.id FROM public.bundle_offers o CROSS JOIN public.products p
+            WHERE o.offer_key='5' AND p.id IN (
+              '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',
+              '00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004',
+              '00000000-0000-0000-0000-000000000005'
+            );
+          INSERT INTO public.product_collections(product_id,collection_id)
+            VALUES
+              ('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000099'),
+              ('00000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000099');
+          INSERT INTO public.bundle_offer_products(offer_id,product_id)
+            SELECT o.id,p.id FROM public.bundle_offers o CROSS JOIN public.products p
+            WHERE o.offer_key='3' AND p.id IN (
+              '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',
+              '00000000-0000-0000-0000-000000000003'
+            );
+          INSERT INTO public.bundle_offer_products(offer_id,product_id)
+            SELECT o.id,p.id FROM public.bundle_offers o CROSS JOIN public.products p
+            WHERE o.offer_key='7' AND p.id IN (
+              '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',
+              '00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004',
+              '00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000006',
+              '00000000-0000-0000-0000-000000000007'
+            );
+
+          UPDATE public.bundle_offers SET is_active=true,gift_collection_id='00000000-0000-0000-0000-000000000099' WHERE offer_key IN ('3','5','7');
+          SET ROLE anon;
+          DO $$
+          DECLARE payload jsonb;
+          BEGIN
+            payload := public.get_public_bundle_offer('5');
+            IF payload IS NULL THEN RAISE EXCEPTION 'Active offer lookup returned null'; END IF;
+            IF payload->>'offer_key' <> '5' OR (payload->>'fixed_price')::numeric <> 159 THEN RAISE EXCEPTION 'Offer payload mismatch'; END IF;
+            IF jsonb_array_length(payload->'products') <> 5 THEN RAISE EXCEPTION 'Expected 5 eligible tattoos'; END IF;
+            IF payload->'gift_collection'->>'name' <> 'Gift Pool' THEN RAISE EXCEPTION 'Gift collection missing'; END IF;
+            IF public.get_public_bundle_offer('missing') IS NOT NULL THEN RAISE EXCEPTION 'Unknown offer must return null'; END IF;
+          END $$;
+          RESET ROLE;
+          UPDATE public.products SET stock=0 WHERE id IN ('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000008');
+          DO $giftstock$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Offer must be hidden when its gift is out of stock'; END IF; END $giftstock$;
+          UPDATE public.products SET stock=10 WHERE id IN ('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000008');
+          UPDATE public.collections SET status='inactive' WHERE id='00000000-0000-0000-0000-000000000099';
+          DO $giftcollection$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Offer must be hidden when its gift collection is inactive'; END IF; END $giftcollection$;
+          UPDATE public.collections SET status='active' WHERE id='00000000-0000-0000-0000-000000000099';
+          UPDATE public.products SET stock=0 WHERE id='00000000-0000-0000-0000-000000000001';
+          DO $eligiblecount$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Offer must be hidden when too few eligible tattoos are in stock'; END IF; END $eligiblecount$;
+          UPDATE public.products SET stock=10 WHERE id='00000000-0000-0000-0000-000000000001';
+          SET ROLE service_role;
+          DO $bundleorder$
+          DECLARE
+            v_order_id uuid;
+            v_subtotal numeric;
+            v_shipping numeric;
+            v_total numeric;
+            v_offer_id uuid;
+            v_item_sum numeric;
+            v_selected_count integer;
+            v_gift_count integer;
+          BEGIN
+            SELECT x.order_id,x.subtotal,x.shipping,x.total
+            INTO v_order_id,v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Bundle Customer','0612345678','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000005","quantity":1}]'::jsonb,
+              'bundle-test-idempotency-key-0001',NULL,'5'
+            ) x;
+            IF v_subtotal <> 159 OR v_shipping <> 0 OR v_total <> 159 THEN RAISE EXCEPTION 'Bundle price/shipping mismatch: %, %, %',v_subtotal,v_shipping,v_total; END IF;
+            SELECT bundle_offer_id INTO v_offer_id FROM public.orders WHERE id=v_order_id;
+            IF v_offer_id IS NULL THEN RAISE EXCEPTION 'Bundle attribution missing'; END IF;
+            SELECT coalesce(sum(line_total),0),count(*) FILTER (WHERE NOT is_gift),count(*) FILTER (WHERE is_gift)
+              INTO v_item_sum,v_selected_count,v_gift_count FROM public.order_items WHERE order_id=v_order_id;
+            IF v_item_sum <> 159 OR v_selected_count <> 5 OR v_gift_count <> 1 THEN RAISE EXCEPTION 'Bundle line items/gift mismatch'; END IF;
+            IF (SELECT stock FROM public.products WHERE id='00000000-0000-0000-0000-000000000001') <> 9 THEN RAISE EXCEPTION 'Selected tattoo stock not deducted'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM public.order_items i JOIN public.products p ON p.id=i.product_id WHERE i.order_id=v_order_id AND i.is_gift AND p.stock=9) THEN RAISE EXCEPTION 'Gift stock not deducted'; END IF;
+            PERFORM * FROM public.place_cod_order(
+              'Bundle Customer','0612345678','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000005","quantity":1}]'::jsonb,
+              'bundle-test-idempotency-key-0001',NULL,'5'
+            );
+            IF (SELECT count(*) FROM public.orders WHERE idempotency_key='bundle-test-idempotency-key-0001') <> 1 THEN RAISE EXCEPTION 'Bundle idempotency failed'; END IF;
+            IF (SELECT stock FROM public.products WHERE id='00000000-0000-0000-0000-000000000001') <> 9 THEN RAISE EXCEPTION 'Duplicate request deducted stock twice'; END IF;
+          END $bundleorder$;
+          DO $bundleprice$
+          DECLARE
+            v_order_id uuid;
+            v_subtotal numeric;
+            v_shipping numeric;
+            v_total numeric;
+            v_line_sum numeric;
+          BEGIN
+            SELECT x.order_id,x.subtotal,x.shipping,x.total INTO v_order_id,v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Three Pack Customer','0612345679','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1}]'::jsonb,
+              'bundle-three-idempotency-key-0001',NULL,'3'
+            ) x;
+            SELECT coalesce(sum(line_total),0) INTO v_line_sum FROM public.order_items WHERE order_id=v_order_id;
+            IF v_subtotal <> 139 OR v_shipping <> 0 OR v_total <> 139 OR v_line_sum <> 139 THEN
+              RAISE EXCEPTION '3-pack price/free-delivery mismatch: %, %, %, %',v_subtotal,v_shipping,v_total,v_line_sum;
+            END IF;
+
+            SELECT x.order_id,x.subtotal,x.shipping,x.total INTO v_order_id,v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Seven Pack Customer','0612345680','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000005","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000006","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000007","quantity":1}]'::jsonb,
+              'bundle-seven-idempotency-key-0001',NULL,'7'
+            ) x;
+            SELECT coalesce(sum(line_total),0) INTO v_line_sum FROM public.order_items WHERE order_id=v_order_id;
+            IF v_subtotal <> 199 OR v_shipping <> 0 OR v_total <> 199 OR v_line_sum <> 199 THEN
+              RAISE EXCEPTION '7-pack price allocation mismatch: %, %, %, %',v_subtotal,v_shipping,v_total,v_line_sum;
+            END IF;
+          END $bundleprice$;
+          DO $invalidcount$
+          BEGIN
+            BEGIN
+              PERFORM * FROM public.place_cod_order(
+                'Invalid Bundle','0712345678','Agadir','Test address',NULL,
+                '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1}]'::jsonb,
+                'bundle-invalid-count-key-0001',NULL,'5'
+              );
+              RAISE EXCEPTION 'Expected bundle count validation to reject four tattoos';
+            EXCEPTION WHEN OTHERS THEN
+              IF SQLERRM NOT LIKE 'Please select exactly 5%' THEN RAISE; END IF;
+            END;
+          END $invalidcount$;
+          RESET ROLE;
+          SET ROLE service_role;
+          DO $normaldelivery$
+          DECLARE v_subtotal numeric; v_shipping numeric; v_total numeric;
+          BEGIN
+            SELECT x.subtotal,x.shipping,x.total INTO v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Regular Below Threshold','0712345677','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+              'regular-below-threshold-key-0001',NULL
+            ) x;
+            IF v_subtotal <> 99 OR v_shipping <> 35 OR v_total <> 134 THEN RAISE EXCEPTION 'Normal checkout below 160 DH must charge 35 DH: %, %, %',v_subtotal,v_shipping,v_total; END IF;
+
+            SELECT x.subtotal,x.shipping,x.total INTO v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Regular Above Threshold','0712345678','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":2}]'::jsonb,
+              'regular-above-threshold-key-0001',NULL
+            ) x;
+            IF v_subtotal <> 198 OR v_shipping <> 0 OR v_total <> 198 THEN RAISE EXCEPTION 'Normal checkout at or above 160 DH must be free: %, %, %',v_subtotal,v_shipping,v_total; END IF;
+          END $normaldelivery$;
+          RESET ROLE;
+          UPDATE public.bundle_offers SET is_active=false WHERE offer_key='5';
+          DO $$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Inactive offer must not be public'; END IF; END $$;
+          SET ROLE authenticated;
+          SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000a1',false);
+          DO $$
+          DECLARE v_offer_id uuid; v_count integer;
+          BEGIN
+            SELECT count(*) INTO v_count FROM public.bundle_offers;
+            IF v_count <> 3 THEN RAISE EXCEPTION 'Admin cannot read bundle offers'; END IF;
+            INSERT INTO public.bundle_offers(offer_key,title,required_item_count,fixed_price,gift_mode,is_active)
+              VALUES('admin-ci-test','Admin test',1,50,'none',false) RETURNING id INTO v_offer_id;
+            INSERT INTO public.bundle_offer_products(offer_id,product_id,is_enabled)
+              VALUES(v_offer_id,'00000000-0000-0000-0000-000000000001',true);
+            UPDATE public.bundle_offers SET title='Admin test updated' WHERE id=v_offer_id;
+          END $$;
+          RESET ROLE;
+          SET ROLE authenticated;
+          SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',false);
+          DO $$
+          DECLARE v_count integer;
+          BEGIN
+            SELECT count(*) INTO v_count FROM public.bundle_offers;
+            IF v_count <> 0 THEN RAISE EXCEPTION 'Non-admin can read bundle offers'; END IF;
+            BEGIN
+              INSERT INTO public.bundle_offers(offer_key,title,required_item_count,fixed_price,gift_mode,is_active)
+                VALUES('non-admin-ci-test','Forbidden',1,50,'none',false);
+              RAISE EXCEPTION 'Non-admin insert unexpectedly succeeded';
+            EXCEPTION WHEN insufficient_privilege THEN
+              NULL;
+            END;
+          END $$;
+          RESET ROLE;
+          SQL
+

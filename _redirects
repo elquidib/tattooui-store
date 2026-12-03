@@ -1,0 +1,2 @@
+/bundle /index.html 200
+/bundle/* /index.html 200

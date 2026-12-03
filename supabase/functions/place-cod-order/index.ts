@@ -7,9 +7,27 @@ const allowedOrigins = new Set([
   "https://tattooui-store.pages.dev",
 ]);
 
+const isAllowedOrigin = (origin: string) => {
+  if (allowedOrigins.has(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    const isPagesPreview =
+      parsed.hostname.endsWith(".tattooui-store.pages.dev") &&
+      parsed.hostname.length > ".tattooui-store.pages.dev".length;
+    // Cloudflare Worker Preview URL for this development branch:
+    // bundle-development-tattooui-store.<account-subdomain>.workers.dev
+    const isBundleWorkerPreview =
+      parsed.hostname.startsWith("bundle-development-tattooui-store.") &&
+      parsed.hostname.endsWith(".workers.dev");
+    return parsed.protocol === "https:" && (isPagesPreview || isBundleWorkerPreview);
+  } catch {
+    return false;
+  }
+};
+
 const getCorsHeaders = (req: Request) => {
   const origin = req.headers.get("Origin") || "";
-  const allowOrigin = allowedOrigins.has(origin) ? origin : "";
+  const allowOrigin = isAllowedOrigin(origin) ? origin : "";
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -33,7 +51,7 @@ function normalizeMoroccanPhone(value: unknown): string {
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin") || "";
-  if (origin && !allowedOrigins.has(origin)) {
+  if (origin && !isAllowedOrigin(origin)) {
     return new Response(JSON.stringify({ error: "Origin not allowed." }), {
       status: 403,
       headers: { "Content-Type": "application/json", "Vary": "Origin" },
@@ -68,6 +86,7 @@ Deno.serve(async (req) => {
       p_items: unknown[];
       p_idempotency_key: string;
       p_discount_code?: string | null;
+      p_bundle_offer_key?: string | null;
       };
   };
 
@@ -116,6 +135,10 @@ Deno.serve(async (req) => {
     return json(req, { error: "Invalid order request." }, 400);
   }
 
+  if (order.p_bundle_offer_key != null && !/^[a-zA-Z0-9_-]{1,64}$/.test(String(order.p_bundle_offer_key))) {
+    return json(req, { error: "Invalid bundle offer." }, 400);
+  }
+
   const normalizedPhone = normalizeMoroccanPhone(order.p_phone);
   if (!normalizedPhone) return json(req, { error: "Please enter a valid Moroccan mobile number starting with 06 or 07 (10 digits)." }, 400);
   order.p_phone = normalizedPhone;
@@ -143,6 +166,7 @@ Deno.serve(async (req) => {
     p_items: order.p_items,
     p_idempotency_key: order.p_idempotency_key,
     p_discount_code: order.p_discount_code ?? null,
+    p_bundle_offer_key: order.p_bundle_offer_key ?? null,
   });
 
   if (error) {
