@@ -252,5 +252,18 @@ Deno.serve(async (req) => {
     await sendMetaPurchase();
   }
 
-  return json(req, { data: result, purchase_event_id: purchaseEventId });
+  let bundleGiftName: string | null = null;
+  if (order.p_bundle && result?.order_id) {
+    const { data: giftItem, error: giftLookupError } = await supabase
+      .from("order_items")
+      .select("product_name")
+      .eq("order_id", result.order_id)
+      .eq("is_gift", true)
+      .eq("promotion_code", "BUILD_YOUR_BUNDLE")
+      .maybeSingle();
+    if (giftLookupError) console.warn("Bundle gift lookup skipped:", giftLookupError.message);
+    bundleGiftName = giftItem?.product_name || null;
+  }
+
+  return json(req, { data: result, purchase_event_id: purchaseEventId, bundle_gift_name: bundleGiftName });
 });
