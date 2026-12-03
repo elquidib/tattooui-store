@@ -44,6 +44,11 @@ Deno.serve(async (req) => {
   const serviceRoleKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!supabaseUrl||!serviceRoleKey) return json(req,{error:"Analytics unavailable."},503);
   const supabase=createClient(supabaseUrl,serviceRoleKey,{auth:{persistSession:false,autoRefreshToken:false}});
+  const since=new Date(Date.now()-5*60*1000).toISOString();
+  const {count:recentCount,error:rateError}=await supabase.from("bundle_events")
+    .select("id",{count:"exact",head:true}).eq("session_id",sessionId).gte("created_at",since);
+  if(rateError) return json(req,{error:"Analytics temporarily unavailable."},503);
+  if((recentCount||0)>=40) return json(req,{error:"Too many events for this session."},429);
   const offerId=clean(body?.offer_id,64);
   const metadata=body?.metadata && typeof body.metadata==="object" && !Array.isArray(body.metadata) ? body.metadata : {};
   const safeMetadata={
