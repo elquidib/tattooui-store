@@ -13,6 +13,11 @@ ALTER TABLE public.orders
   ADD COLUMN bundle_offer_id uuid REFERENCES public.bundle_offers(id) ON DELETE SET NULL,
   ADD COLUMN bundle_offer_key text,
   ADD COLUMN bundle_item_count integer CHECK (bundle_item_count IS NULL OR bundle_item_count BETWEEN 1 AND 20);
+ALTER TABLE public.orders
+  ADD CONSTRAINT orders_bundle_attribution_check CHECK (
+    (bundle_offer_id IS NULL AND bundle_offer_key IS NULL AND bundle_item_count IS NULL)
+    OR (bundle_offer_id IS NOT NULL AND bundle_offer_key IS NOT NULL AND bundle_item_count IS NOT NULL)
+  );
 
 CREATE INDEX IF NOT EXISTS orders_bundle_offer_id_idx ON public.orders(bundle_offer_id);
 
