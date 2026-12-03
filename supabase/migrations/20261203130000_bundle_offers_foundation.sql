@@ -90,11 +90,6 @@ begin
     ) end,
     'starts_at', o.starts_at,
     'ends_at', o.ends_at,
-    'gift_product', case when gift.id is null then null else jsonb_build_object(
-      'id', gift.id,
-      'name', gift.name,
-      'image_urls', gift.image_urls
-    ) end,
     'products', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', p.id,
