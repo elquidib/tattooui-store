@@ -169,11 +169,13 @@ BEGIN
       RAISE EXCEPTION 'This bundle offer is no longer available.';
     END IF;
 
-    IF (
-      SELECT coalesce(sum((x->>'quantity')::integer),0)
-      FROM jsonb_array_elements(p_items) x
-      WHERE coalesce(x->>'quantity','') ~ '^[0-9]+
-  END IF;
+    SELECT coalesce(sum((x->>'quantity')::integer),0)
+    INTO v_bundle_index
+    FROM jsonb_array_elements(p_items) x;
+
+    IF v_bundle_index <> v_bundle_required_count THEN
+      RAISE EXCEPTION 'Please select exactly % tattoos in total for this bundle.', v_bundle_required_count;
+    END IF;
 
   SELECT coalesce(s.shipping_fee,35) INTO v_shipping
   FROM public.site_settings s WHERE s.id = true;
