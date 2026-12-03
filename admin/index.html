@@ -661,6 +661,7 @@ async function saveBundleOffer(e){
     if(!/^[A-Za-z0-9_-]{1,64}$/.test(key)||!title||!Number.isInteger(count)||count<1||count>20||!Number.isFinite(price)||price<=0){$('bundleOfferFormMessage').textContent='Enter a valid offer key, title, design count and price.';return}
     if(eligible.length<count){$('bundleOfferFormMessage').textContent='Select at least '+count+' active in-stock tattoo designs.';return}
     if(starts&&ends&&new Date(ends)<=new Date(starts)){$('bundleOfferFormMessage').textContent='End date must be after start date.';return}
+    if(wantActive&&mode==='none'){$('bundleOfferFormMessage').textContent='An active bundle offer must include a free gift.';return}
     if(wantActive&&mode==='specific_product'&&!productId){$('bundleOfferFormMessage').textContent='Choose the specific gift product before activating.';return}
     if(wantActive&&['surprise_tattoo','gift_collection'].includes(mode)&&!collectionId){$('bundleOfferFormMessage').textContent='Choose a gift collection before activating.';return}
     if(wantActive&&mode==='specific_product'&&selectedBundleEligibleIds.includes(productId)){$('bundleOfferFormMessage').textContent='The gift product cannot also be one of the selected designs.';return}
