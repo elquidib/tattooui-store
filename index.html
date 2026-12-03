@@ -1022,15 +1022,14 @@ function persistBundleDraft(){
   if(!activeBundleOffer)return;
   try{localStorage.setItem(bundleDraftStorageKey(activeBundleOffer.offer_key),JSON.stringify({version:1,offerKey:activeBundleOffer.offer_key,selectedProductIds,savedAt:Date.now()}))}catch(e){console.warn("Could not save bundle draft",e)}
 }
+let bundleTierOffers=[];
 function renderBundleTierPicker(){
   const target=document.getElementById("bundleOfferContent");if(!target)return;
-  const packs=[{count:3,price:139},{count:5,price:159,popular:true},{count:7,price:199}];
-  target.innerHTML='<div class="bundle-tier-grid">'+packs.map(p=>'<button type="button" class="bundle-tier-card '+(p.popular?'is-popular':'')+'" onclick="chooseBundleTier('+p.count+','+p.price+')">'+(p.popular?'<span class="bundle-tier-ribbon">🔥 الأكثر طلباً</span>':'')+'<span class="bundle-tier-count">'+p.count+'</span><b>وشوم</b><strong>'+p.price+' <small>درهم</small></strong><span class="bundle-tier-choose">اختار هاد الباقة</span></button>').join('')+'</div><div class="bundle-free-delivery">🚚 التوصيل مجاني مع جميع الباقات</div>';
+  target.innerHTML='<div class="bundle-tier-grid">'+bundleTierOffers.map(o=>{const count=Number(o.required_item_count),popular=count===5;return '<button type="button" class="bundle-tier-card '+(popular?'is-popular':'')+'" onclick="chooseBundleTier(\''+String(o.offer_key).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">'+(popular?'<span class="bundle-tier-ribbon">🔥 الأكثر طلباً</span>':'')+'<span class="bundle-tier-count">'+count+'</span><b>وشوم</b><strong>'+Number(o.fixed_price)+' <small>درهم</small></strong><span class="bundle-tier-choose">اختار هاد الباقة</span></button>'}).join('')+'</div><div class="bundle-free-delivery">🚚 التوصيل مجاني مع جميع الباقات</div>';
 }
-function chooseBundleTier(count,price){
-  if(!activeBundleOffer||!activeBundleOffer.preview_only)return;
-  activeBundleOffer={...activeBundleOffer,offer_key:'preview-'+count,title:'باقة '+count+' وشوم',required_item_count:count,fixed_price:price,badge:count===5?'🔥 الأكثر طلباً':''};
-  selectedBundleProductIds=[];persistBundleDraft();
+function chooseBundleTier(offerKey){
+  const offer=bundleTierOffers.find(o=>String(o.offer_key)===String(offerKey));if(!offer)return;
+  activeBundleOffer=offer;selectedBundleProductIds=restoreBundleDraft(offer);
   const target=document.getElementById('bundleOfferContent');if(target)target.innerHTML=bundleOfferMarkup(activeBundleOffer);
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -1070,7 +1069,7 @@ function bundleOfferMarkup(offer){
     gift+
     '<div class="bundle-select-progress"><div><b>'+selected+' / '+count+'</b><span>'+(ar?'تم الاختيار':fr?'sélectionnés':'selected')+'</span></div><div class="bundle-progress-track"><span style="width:'+progress+'%"></span></div><small>'+status+'</small></div>'+
     (enough?'<div class="bundle-select-grid">'+cards+'</div>':'<p class="bundle-no-products">'+status+'</p>')+
-    '<div class="bundle-next-step"><span>'+(selected===count?(ar?'تم حفظ اختياراتك على هذا الجهاز.':fr?'Votre sélection est enregistrée sur cet appareil.':'Your selection is saved on this device.'):(ar?'يمكنك تغيير اختياراتك في أي وقت.':fr?'Vous pouvez modifier votre sélection à tout moment.':'You can change your selections at any time.'))+'</span><button class="btn" type="button" onclick="beginBundleCheckout()" '+(selected===count?'':'disabled')+'>'+(ar?'تأكيد الطلب':fr?'Confirmer':'Confirm order')+'</button></div></div>';
+    '<div class="bundle-next-step"><span>'+(selected===count?(ar?'تم حفظ اختياراتك على هذا الجهاز.':fr?'Votre sélection est enregistrée sur cet appareil.':'Your selection is saved on this device.'):(ar?'يمكنك تغيير اختياراتك في أي وقت.':fr?'Vous pouvez modifier votre sélection à tout moment.':'You can change your selections at any time.'))+'</span>':'')+(selected===count?'<button class="btn" type="button" onclick="beginBundleCheckout()">تأكيد الطلب</button>':'')+'</div></div>';
 }
 let bundleOfferRequestId=0;
 async function loadBundleOffer(offerKey){
@@ -1087,15 +1086,21 @@ async function loadBundleOffer(offerKey){
       image_urls:Array.isArray(p.images)?p.images.map(x=>x?.src).filter(Boolean):[],
       stock:1,status:"active"
     }));
-    activeBundleOffer={
-      offer_key:"preview",title:"اختار الباقة ديالك",
-      description:"اختار الباقة اللي مناسبة ليك.",
-      badge:"معاينة تجريبية · بدون طلبات",required_item_count:3,fixed_price:139,
-      currency:"MAD",gift_mode:"none",products:demoProducts,preview_only:true
-    };
-    selectedBundleProductIds=[];
-    renderBundleTierPicker();
-    return;
+    const previewBase={currency:"MAD",gift_mode:"none",products:demoProducts,preview_only:true,description:"اختار الباقة اللي مناسبة ليك.",badge:"معاينة تجريبية · بدون طلبات"};
+    bundleTierOffers=[
+      {...previewBase,offer_key:"preview-3",title:"باقة 3 وشوم",required_item_count:3,fixed_price:139},
+      {...previewBase,offer_key:"preview-5",title:"باقة 5 وشوم",required_item_count:5,fixed_price:159,badge:"معاينة تجريبية · 🔥 الأكثر طلباً"},
+      {...previewBase,offer_key:"preview-7",title:"باقة 7 وشوم",required_item_count:7,fixed_price:199}
+    ];
+    activeBundleOffer={preview_only:true};selectedBundleProductIds=[];renderBundleTierPicker();return;
+  }
+  if(offerKey==="choose"){
+    try{
+      const results=await Promise.all(["3","5","7"].map(async key=>{const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/get_public_bundle_offer",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_offer_key:key})});if(!response.ok)return null;return await response.json()}));
+      bundleTierOffers=results.filter(o=>o&&o.offer_key&&Array.isArray(o.products));
+      if(!bundleTierOffers.length)throw new Error("No active bundle packs.");
+      bundleTierOffers.sort((a,b)=>Number(a.required_item_count)-Number(b.required_item_count));renderBundleTierPicker();return;
+    }catch(error){console.warn("Could not load bundle packs",error);target.innerHTML=bundleUnavailableMarkup("الباقات غير متاحة حالياً. حاول مرة أخرى لاحقاً.");return}
   }
   try{
     const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/get_public_bundle_offer",{
