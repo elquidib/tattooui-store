@@ -939,12 +939,74 @@ function initTattooMotion(){
  window.__tattooMotionObserver=observer;
  targets.forEach((el,i)=>{if(el.getBoundingClientRect().top>window.innerHeight*.88){el.classList.add("motion-reveal");if(el.classList.contains("card"))el.style.setProperty("--motion-delay",Math.min(i%4,3)*55+"ms");observer.observe(el)}});
 }
-function render(){const path=location.hash.replace(/^#/,"")||"/";currentLanguage=localStorage.getItem("tattooui-language")||"fr";let app=document.getElementById("app");if(path.startsWith("/product/")){const p=products.find(x=>x.id===Number(path.split("/")[2]));app.innerHTML=p?productView(p):homeView();if(p&&p.dbId)metaTrack("ViewContent",{content_ids:[String(p.dbId)],content_type:"product",content_name:p.name,value:Number(p.price),currency:"MAD"})}else if(path==="/checkout"){app.innerHTML=checkoutView()}else if(path.startsWith("/order-confirmed/")){app.innerHTML=confirmationView(path.split("/")[2]||"")}else if(["/privacy","/terms","/returns","/shipping","/contact"].includes(path)){app.innerHTML=legalView(path.slice(1))}else app.innerHTML=homeView();applyLanguage();updateBadge();renderCart();hydrateDeferredStory();initTattooMotion()}
+
+function bundleView(){
+  const isArabic=currentLanguage==="ar",isFrench=currentLanguage==="fr";
+  const kicker=isArabic?"عرض خاص":isFrench?"OFFRE EXCLUSIVE":"EXCLUSIVE OFFER";
+  const headline=isArabic?"اصنع مجموعتك الخاصة":isFrench?"Composez votre pack":"Build your own bundle";
+  const intro=isArabic?"اختر تصاميمك المفضلة واستفد من عرض خاص.":isFrench?"Choisissez vos designs préférés et profitez d'une offre spéciale.":"Choose your favourite designs and enjoy a special offer.";
+  return '<div class="view active bundle-view">'+header()+'<main class="bundle-shell"><section class="bundle-hero"><div class="bundle-kicker">'+kicker+'</div><h1>'+headline+'</h1><p>'+intro+'</p><div id="bundleOfferContent" aria-live="polite"><div class="bundle-loading">'+(isArabic?'جارٍ تحميل العرض…':isFrench?'Chargement de l’offre…':'Loading offer…')+'</div></div></section></main>'+footer()+'</div>';
+}
+function bundleUnavailableMarkup(message){
+  return '<div class="bundle-state"><div class="bundle-state-mark">✦</div><h2>'+(currentLanguage==="ar"?"هذا العرض غير متاح حالياً":currentLanguage==="fr"?"Cette offre n’est pas disponible":"This offer is not available")+'</h2><p>'+esc(message||"Please check the campaign link or come back later.")+'</p><a class="btn ghost" href="#/" onclick="home();return false">'+(currentLanguage==="ar"?"العودة للمتجر":currentLanguage==="fr"?"Retour à la boutique":"Back to shop")+'</a></div>';
+}
+function bundleOfferMarkup(offer){
+  const count=Math.max(1,Number(offer.required_item_count||1)),price=Number(offer.fixed_price||0);
+  const eligible=Array.isArray(offer.products)?offer.products:[];
+  const ar=currentLanguage==="ar",fr=currentLanguage==="fr";
+  const itemLabel=ar?"تصاميم مؤهلة":fr?"designs éligibles":"eligible designs";
+  const priceLabel=ar?"سعر الباقة":fr?"Prix du pack":"Bundle price";
+  const gift=offer.gift_product&&offer.gift_product.name?'<div class="bundle-gift"><span>✦</span><div><b>'+(ar?'هدية مع العرض':fr?'Un cadeau avec votre pack':'A gift with your bundle')+'</b><small>'+esc(offer.gift_product.name)+'</small></div></div>':'';
+  const preview=eligible.slice(0,6).map(p=>{
+    const image=Array.isArray(p.image_urls)&&p.image_urls.length?String(p.image_urls[0]):"";
+    return '<article class="bundle-preview-card">'+(image?'<img src="'+esc(image)+'" alt="'+esc(p.name||"Tattoo design")+'" loading="lazy">':'<div class="bundle-preview-empty">✦</div>')+'<span>'+esc(p.name||"Tattoo design")+'</span></article>';
+  }).join("");
+  return '<div class="bundle-offer-card">'+(offer.badge?'<span class="bundle-badge">'+esc(offer.badge)+'</span>':'')+
+    '<div class="bundle-offer-top"><div><div class="bundle-eyebrow">'+count+' '+(ar?'وشم':fr?'tatouages':'tattoos')+'</div><h2>'+esc(offer.title||"Build Your Bundle")+'</h2><p>'+esc(offer.subtitle||"Choose your designs in the next step.")+'</p></div><div class="bundle-price"><small>'+priceLabel+'</small><strong>'+money(price)+'</strong></div></div>'+
+    gift+'<div class="bundle-inventory"><b>'+eligible.length+'</b> '+itemLabel+'</div>'+
+    (preview?'<div class="bundle-preview-grid">'+preview+'</div>':'<p class="bundle-no-products">'+(ar?'لا توجد تصاميم متاحة حالياً.':fr?'Aucun design disponible pour le moment.':'No eligible designs are available right now.')+'</p>')+
+    '<div class="bundle-next-step"><span>'+(ar?'اختيار التصاميم سيكون متاحاً قريباً':fr?'La sélection des designs arrive bientôt':'Design selection is coming in the next step')+'</span><button class="btn" type="button" disabled>'+(ar?'قريباً':fr?'Bientôt':'Coming soon')+'</button></div></div>';
+}
+let bundleOfferRequestId=0;
+async function loadBundleOffer(offerKey){
+  const target=document.getElementById("bundleOfferContent");
+  if(!target)return;
+  const requestId=++bundleOfferRequestId;
+  if(!offerKey){target.innerHTML=bundleUnavailableMarkup(currentLanguage==="ar"?"رابط العرض غير مكتمل.":currentLanguage==="fr"?"Le lien de l’offre est incomplet.":"The campaign link is missing its offer code.");return}
+  target.innerHTML='<div class="bundle-loading">'+(currentLanguage==="ar"?"جارٍ تحميل العرض…":currentLanguage==="fr"?"Chargement de l’offre…":"Loading offer…")+'</div>';
+  try{
+    const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/get_public_bundle_offer",{
+      method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({p_offer_key:offerKey})
+    });
+    if(!response.ok)throw new Error("Offer lookup failed ("+response.status+")");
+    const offer=await response.json();
+    if(requestId!==bundleOfferRequestId||!document.getElementById("bundleOfferContent"))return;
+    if(!offer||String(offer.offer_key)!==String(offerKey)){
+      target.innerHTML=bundleUnavailableMarkup(currentLanguage==="ar"?"العرض غير موجود أو انتهت صلاحيته.":currentLanguage==="fr"?"Cette offre est introuvable ou a expiré.":"This offer does not exist or has expired.");return;
+    }
+    target.innerHTML=bundleOfferMarkup(offer);
+  }catch(error){
+    console.warn("Could not load bundle offer",error);
+    if(requestId!==bundleOfferRequestId)return;
+    target.innerHTML=bundleUnavailableMarkup(currentLanguage==="ar"?"تعذر تحميل العرض. حاول مرة أخرى لاحقاً.":currentLanguage==="fr"?"Impossible de charger l’offre. Réessayez plus tard.":"We couldn't load this offer. Please try again later.");
+  }
+}
+function normalizeExternalBundleUrl(){
+  const pathname=location.pathname.replace(/\/+$/,"")||"/";
+  if(pathname==="/bundle"&&!location.hash){
+    const offerKey=new URLSearchParams(location.search).get("offer");
+    history.replaceState(null,"","/#/bundle"+(offerKey?"?offer="+encodeURIComponent(offerKey):""));
+  }
+}
+
+function render(){const path=location.hash.replace(/^#/,"")||"/";currentLanguage=localStorage.getItem("tattooui-language")||"fr";let app=document.getElementById("app");if(path.split("?")[0]==="/bundle"){app.innerHTML=bundleView();loadBundleOffer(new URLSearchParams(path.split("?")[1]||"").get("offer"))}else if(path.startsWith("/product/")){const p=products.find(x=>x.id===Number(path.split("/")[2]));app.innerHTML=p?productView(p):homeView();if(p&&p.dbId)metaTrack("ViewContent",{content_ids:[String(p.dbId)],content_type:"product",content_name:p.name,value:Number(p.price),currency:"MAD"})}else if(path==="/checkout"){app.innerHTML=checkoutView()}else if(path.startsWith("/order-confirmed/")){app.innerHTML=confirmationView(path.split("/")[2]||"")}else if(["/privacy","/terms","/returns","/shipping","/contact"].includes(path)){app.innerHTML=legalView(path.slice(1))}else app.innerHTML=homeView();applyLanguage();updateBadge();renderCart();hydrateDeferredStory();initTattooMotion()}
 function updateSEO(){
   const path=location.hash.replace(/^#/,"")||"/";
   const base="https://tattooui.com";
   const p=path.startsWith("/product/")?products.find(x=>x.id===Number(path.split("/")[2])):null;
-  const title=p?(String(p.name)+" — TATTO✦OUI"):"TATTO✦OUI — Temporary Tattoos";
+  const isBundle=path.split("?")[0]==="/bundle";
+  const title=p?(String(p.name)+" — TATTO✦OUI"):isBundle?"Build Your Bundle — TATTO✦OUI":"TATTO✦OUI — Temporary Tattoos";
   const desc=p?String(p.desc||"Temporary tattoo design.").slice(0,155):"Premium temporary tattoos in Morocco. Express your style. Cash on delivery across Morocco.";
   document.title=title;
   const setMeta=(selector,attrs,value)=>{let el=document.querySelector(selector);if(!el){el=document.createElement("meta");Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));document.head.appendChild(el)}el.setAttribute("content",value)};
@@ -952,10 +1014,10 @@ function updateSEO(){
   setMeta('meta[property="og:title"]',{property:"og:title"},title);
   setMeta('meta[property="og:description"]',{property:"og:description"},desc);
   let link=document.querySelector('link[rel="canonical"]');if(!link){link=document.createElement("link");link.rel="canonical";document.head.appendChild(link)}
-  link.href=base+(p?"/#/product/"+p.id:"/");
+  link.href=base+(p?"/#/product/"+p.id:isBundle?"/bundle?"+(path.split("?")[1]||""):"/");
   const schema=document.getElementById("storeStructuredData");
   if(schema){const data=p?{"@context":"https://schema.org","@type":"Product","name":p.name,"description":desc,"image":(p.images||[]).map(x=>x.src).filter(Boolean),"brand":{"@type":"Brand","name":"TATTO✦OUI"},"offers":{"@type":"Offer","priceCurrency":"MAD","price":Number(p.price),"availability":Number(p.stock)>0?"https://schema.org/InStock":"https://schema.org/OutOfStock","url":base+"/#/product/"+p.id}}:{"@context":"https://schema.org","@type":"WebSite","name":"TATTO✦OUI","url":base+"/","description":desc};schema.textContent=JSON.stringify(data)}
-}document.addEventListener("blur",e=>{if(e.target?.matches?.('input[name="phone"]'))(normalizeMoroccanPhone(e.target.value)&&(e.target.value=normalizeMoroccanPhone(e.target.value)),validateCheckoutPhone(e.target,false))},true);document.addEventListener("input",e=>{if(e.target?.matches?.('input[name="phone"]')){if(isValidMoroccanPhone(e.target.value))setPhoneFieldError(e.target,false);else if(!String(e.target.value||"").trim())setPhoneFieldError(e.target,false)}});window.addEventListener("hashchange",()=>{resetTurnstile();render();updateSEO();if(location.hash==="#/checkout")setTimeout(renderTurnstile,120)});restoreStorefrontCache();document.addEventListener("click",e=>{if(!e.target.closest(".language-switcher"))closeLanguageMenu()});window.addEventListener("scroll",()=>{const b=document.getElementById("backtop");if(b)b.classList.toggle("show",scrollY>600)});syncStorefrontProductImages().then(()=>updateSEO());setTimeout(renderTurnstile,500);
+}document.addEventListener("blur",e=>{if(e.target?.matches?.('input[name="phone"]'))(normalizeMoroccanPhone(e.target.value)&&(e.target.value=normalizeMoroccanPhone(e.target.value)),validateCheckoutPhone(e.target,false))},true);document.addEventListener("input",e=>{if(e.target?.matches?.('input[name="phone"]')){if(isValidMoroccanPhone(e.target.value))setPhoneFieldError(e.target,false);else if(!String(e.target.value||"").trim())setPhoneFieldError(e.target,false)}});normalizeExternalBundleUrl();window.addEventListener("hashchange",()=>{resetTurnstile();render();updateSEO();if(location.hash==="#/checkout")setTimeout(renderTurnstile,120)});restoreStorefrontCache();document.addEventListener("click",e=>{if(!e.target.closest(".language-switcher"))closeLanguageMenu()});window.addEventListener("scroll",()=>{const b=document.getElementById("backtop");if(b)b.classList.toggle("show",scrollY>600)});syncStorefrontProductImages().then(()=>updateSEO());setTimeout(renderTurnstile,500);
 </script>
 
 
@@ -975,4 +1037,16 @@ function updateSEO(){
 .product-benefits{box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:normal;}
 .product-benefits span{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;}
 @media(max-width:700px){.product-layout>div:last-child{width:100%;}.product-title{white-space:normal!important;overflow-wrap:anywhere;word-break:normal;max-width:100%;}.product-benefits{font-size:clamp(12px,3.6vw,15px);padding:14px 16px;line-height:1.55;}.product-benefits span{display:block;width:100%;}}
+</style>
+
+<style id="tattooui-build-bundle-gate1">
+.bundle-view{background:#f8f7f4;min-height:100vh}.bundle-shell{max-width:1180px;margin:0 auto;padding:clamp(38px,7vw,86px) 22px 76px}.bundle-hero{text-align:center;max-width:980px;margin:0 auto}
+.bundle-kicker,.bundle-eyebrow{font-size:11px;letter-spacing:.2em;font-weight:800;color:#8b7559}.bundle-hero>h1{font-family:inherit;font-size:clamp(36px,6vw,66px);line-height:1.03;letter-spacing:-.045em;margin:17px 0 13px;color:#171614}.bundle-hero>p{max-width:580px;margin:0 auto 34px;color:#777;font-size:15px;line-height:1.7}
+.bundle-loading,.bundle-state{padding:52px 24px;background:#fff;border:1px solid #e9e5dd;border-radius:20px;color:#777}.bundle-state{max-width:600px;margin:0 auto}.bundle-state-mark{font-size:28px;color:#9a805f}.bundle-state h2{font-size:24px;color:#191816;margin:10px 0}.bundle-state p{line-height:1.65;margin:0 0 22px}
+.bundle-offer-card{position:relative;text-align:left;background:#fff;border:1px solid #e7e2d9;border-radius:22px;padding:clamp(20px,4vw,38px);box-shadow:0 18px 55px rgba(34,28,20,.06)}.bundle-badge{display:inline-block;background:#191816;color:#fff;padding:7px 11px;border-radius:2px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:20px}
+.bundle-offer-top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}.bundle-offer-top h2{font-size:clamp(25px,4vw,38px);line-height:1.1;margin:9px 0;color:#191816}.bundle-offer-top p{margin:0;color:#777;line-height:1.6;max-width:520px}.bundle-price{flex:0 0 auto;text-align:right;padding:10px 0}.bundle-price small{display:block;color:#888;font-size:11px;margin-bottom:5px}.bundle-price strong{font-size:clamp(24px,4vw,34px);color:#171614;white-space:nowrap}
+.bundle-gift{display:flex;align-items:center;gap:12px;margin:24px 0;padding:14px 16px;background:#f7f4ef;border-radius:12px;text-align:left}.bundle-gift>span{font-size:23px;color:#a0835e}.bundle-gift b,.bundle-gift small{display:block}.bundle-gift b{font-size:13px;color:#28251f}.bundle-gift small{font-size:12px;color:#777;margin-top:3px}
+.bundle-inventory{margin:24px 0 13px;color:#777;font-size:12px}.bundle-inventory b{color:#171614;font-size:17px;margin-right:4px}.bundle-preview-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.bundle-preview-card{min-width:0;text-align:left}.bundle-preview-card img,.bundle-preview-empty{width:100%;aspect-ratio:1;object-fit:cover;background:#eeece7;border-radius:10px;display:block}.bundle-preview-empty{display:grid;place-items:center;color:#a38b6b;font-size:24px}.bundle-preview-card span{display:block;margin-top:7px;font-size:12px;color:#494640;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bundle-no-products{padding:20px;background:#f7f6f3;border-radius:10px;color:#777}
+.bundle-next-step{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:28px;padding-top:22px;border-top:1px solid #eee9e1;color:#777;font-size:13px}.bundle-next-step .btn{opacity:.55;cursor:not-allowed;white-space:nowrap}
+@media(max-width:700px){.bundle-shell{padding:34px 15px 54px}.bundle-offer-top{display:block}.bundle-price{text-align:left;padding:17px 0 0}.bundle-preview-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.bundle-next-step{align-items:stretch;flex-direction:column}.bundle-next-step .btn{width:100%}}@media(max-width:360px){.bundle-preview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
