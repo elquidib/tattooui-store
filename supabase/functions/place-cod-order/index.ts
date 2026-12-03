@@ -7,7 +7,7 @@ const allowedOrigins = new Set([
   "https://tattooui-store.pages.dev",
 ]);
 
-const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/[a-z0-9-]+\\.tattooui-store\\.pages\\.dev$/.test(origin);
+const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/[a-z0-9-]+\.tattooui-store\.pages\.dev$/.test(origin);
 
 const getCorsHeaders = (req: Request) => {
   const origin = req.headers.get("Origin") || "";
