@@ -43,9 +43,12 @@
     $('bundleSelections').textContent=count('selection_completed');
     $('bundleCheckoutStarts').textContent=count('checkout_started');
     $('bundleOrders').textContent=count('order_completed');
+    $('bundleUpgradeViews').textContent=count('upgrade_viewed');$('bundleUpgradeAccepted').textContent=count('upgrade_accepted');
     $('bundleConversion').textContent='Visit-to-order conversion: '+(visits?((count('order_completed')/visits)*100).toFixed(1):'0.0')+'% · Last 1,000 recorded events';
     const sources={};events.forEach(x=>{const source=x.utm_source||'Direct / untagged';sources[source]=(sources[source]||0)+1});
     $('bundleSourceRows').innerHTML=Object.keys(sources).sort((a,b)=>sources[b]-sources[a]).map(k=>'<tr><td>'+esc(k)+'</td><td>'+sources[k]+'</td></tr>').join('')||'<tr><td colspan="2">No campaign events yet.</td></tr>';
+    const productCounts={};events.filter(x=>x.event_name==='product_selected'&&x.metadata?.product_id).forEach(x=>{const id=x.metadata.product_id;productCounts[id]=(productCounts[id]||0)+1});
+    $('bundleTopProducts').innerHTML=Object.keys(productCounts).sort((a,b)=>productCounts[b]-productCounts[a]).slice(0,10).map(id=>'<tr><td>'+esc(products.find(p=>p.id===id)?.name||'Unknown product')+'</td><td>'+productCounts[id]+'</td></tr>').join('')||'<tr><td colspan="2">No selections yet.</td></tr>';
     if(er.error)$('bundleListMessage').textContent=er.error.message;
   }
   function edit(id){
