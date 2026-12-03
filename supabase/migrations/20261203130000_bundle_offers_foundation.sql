@@ -1,0 +1,105 @@
+-- TATTO✦OUI Build Your Bundle: public offer read foundation.
+-- This migration is intentionally staged in Git only. Do not apply to production
+-- until the isolated preview path and schema review are complete.
+
+create table if not exists public.bundle_offers (
+  id uuid primary key default gen_random_uuid(),
+  offer_key text not null unique,
+  title text not null,
+  subtitle text,
+  required_item_count integer not null check (required_item_count between 1 and 20),
+  fixed_price numeric(10,2) not null default 0 check (fixed_price >= 0),
+  badge text,
+  gift_product_id uuid references public.products(id) on delete set null,
+  is_active boolean not null default false,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint bundle_offer_key_format check (offer_key ~ '^[a-zA-Z0-9_-]{1,64}$'),
+  constraint bundle_offer_window_check check (ends_at is null or starts_at is null or ends_at > starts_at),
+  constraint bundle_offer_active_price_check check (not is_active or fixed_price > 0)
+);
+
+create table if not exists public.bundle_offer_products (
+  offer_id uuid not null references public.bundle_offers(id) on delete cascade,
+  product_id uuid not null references public.products(id) on delete cascade,
+  is_enabled boolean not null default true,
+  created_at timestamptz not null default now(),
+  primary key (offer_id, product_id)
+);
+
+create index if not exists bundle_offers_public_lookup_idx
+  on public.bundle_offers (offer_key, is_active, sort_order);
+create index if not exists bundle_offer_products_product_idx
+  on public.bundle_offer_products (product_id);
+
+alter table public.bundle_offers enable row level security;
+alter table public.bundle_offer_products enable row level security;
+
+-- No direct table access for storefront visitors. Public reads go through the
+-- narrowly scoped function below; admin write access is added with the admin gate.
+revoke all on table public.bundle_offers from anon, authenticated;
+revoke all on table public.bundle_offer_products from anon, authenticated;
+
+create or replace function public.get_public_bundle_offer(p_offer_key text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_offer jsonb;
+begin
+  if p_offer_key is null or length(p_offer_key) > 64 then
+    return null;
+  end if;
+
+  select jsonb_build_object(
+    'id', o.id,
+    'offer_key', o.offer_key,
+    'title', o.title,
+    'subtitle', o.subtitle,
+    'required_item_count', o.required_item_count,
+    'fixed_price', o.fixed_price,
+    'badge', o.badge,
+    'starts_at', o.starts_at,
+    'ends_at', o.ends_at,
+    'gift_product', case when gift.id is null then null else jsonb_build_object(
+      'id', gift.id,
+      'name', gift.name,
+      'image_urls', gift.image_urls
+    ) end,
+    'products', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', p.id,
+        'name', p.name,
+        'description', p.description,
+        'image_urls', p.image_urls,
+        'tags', p.tags,
+        'stock', p.stock
+      ) order by p.sort_order asc, p.created_at desc)
+      from public.bundle_offer_products op
+      join public.products p on p.id = op.product_id
+      where op.offer_id = o.id
+        and op.is_enabled = true
+        and p.status = 'active'
+        and p.stock > 0
+    ), '[]'::jsonb)
+  )
+  into v_offer
+  from public.bundle_offers o
+  left join public.products gift on gift.id = o.gift_product_id
+  where o.offer_key = p_offer_key
+    and o.is_active = true
+    and (o.starts_at is null or o.starts_at <= now())
+    and (o.ends_at is null or o.ends_at > now());
+
+  return v_offer;
+end;
+$$;
+
+revoke all on function public.get_public_bundle_offer(text) from public;
+grant execute on function public.get_public_bundle_offer(text) to anon, authenticated;
