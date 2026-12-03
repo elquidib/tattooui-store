@@ -153,7 +153,7 @@ jobs:
           ]:
             assert item in migration, f"Missing offer foundation requirement: {item}"
           for item in [
-            "ADD COLUMN bundle_offer_id uuid REFERENCES public.bundle_offers(id)",
+            "ADD COLUMN bundle_offer_id uuid REFERENCES public.bundle_offers(id) ON DELETE RESTRICT",
             "bundle_offer_gift_config_check",
             "public.place_cod_order(p_customer_name text, p_phone text, p_city text, p_address text, p_notes text, p_items jsonb, p_idempotency_key text, p_discount_code text, p_bundle_offer_key text)",
             "BUNDLE_GIFT",
