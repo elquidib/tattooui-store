@@ -47,6 +47,7 @@ create table if not exists public.bundle_settings (
   popup_message text not null default 'اختار الباقة ديالك، واختار التاتو اللي عجبوك، واستافد من هدية مجانية',
   homepage_banner_enabled boolean not null default false,
   homepage_banner_text text not null default '',
+  upgrade_enabled boolean not null default true,
   updated_at timestamptz not null default now()
 );
 
