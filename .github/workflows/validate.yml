@@ -307,8 +307,14 @@ jobs:
             IF public.get_public_bundle_offer('missing') IS NOT NULL THEN RAISE EXCEPTION 'Unknown offer must return null'; END IF;
           END $$;
           RESET ROLE;
+          UPDATE public.products SET stock=0 WHERE id='00000000-0000-0000-0000-000000000006';
+          DO $ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Offer must be hidden when its gift is out of stock'; END IF; END $;
+          UPDATE public.products SET stock=10 WHERE id='00000000-0000-0000-0000-000000000006';
+          UPDATE public.collections SET status='inactive' WHERE id='00000000-0000-0000-0000-000000000099';
+          DO $ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Offer must be hidden when its gift collection is inactive'; END IF; END $;
+          UPDATE public.collections SET status='active' WHERE id='00000000-0000-0000-0000-000000000099';
           SET ROLE service_role;
-          DO $$
+          DO $
           DECLARE
             v_order_id uuid;
             v_subtotal numeric;
