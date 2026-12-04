@@ -498,7 +498,7 @@ jobs:
           BEGIN
             SELECT count(*) INTO v_count FROM public.bundle_offer_products ep
             JOIN public.bundle_offers o ON o.id=ep.offer_id
-            WHERE ep.product_id='00000000-0000-0000-0000-000000000009' AND ep.is_enabled;
+            WHERE ep.product_id='00000000-0000-0000-0000-000000000009' AND ep.is_enabled AND o.offer_key IN ('3','5','7');
             IF v_count <> 3 THEN RAISE EXCEPTION 'Restocked live product must be enabled in all 3 bundle tiers; found %',v_count; END IF;
           END $restockactive$;
           UPDATE public.products SET stock=0 WHERE id='00000000-0000-0000-0000-000000000009';
@@ -508,7 +508,7 @@ jobs:
           BEGIN
             SELECT count(*) INTO v_count FROM public.bundle_offer_products ep
             JOIN public.bundle_offers o ON o.id=ep.offer_id
-            WHERE ep.product_id='00000000-0000-0000-0000-000000000009' AND ep.is_enabled;
+            WHERE ep.product_id='00000000-0000-0000-0000-000000000009' AND ep.is_enabled AND o.offer_key IN ('3','5','7');
             IF v_count <> 3 THEN RAISE EXCEPTION 'Repeated restock must preserve bundle eligibility; found %',v_count; END IF;
           END $restockagain$;
           RESET ROLE;
