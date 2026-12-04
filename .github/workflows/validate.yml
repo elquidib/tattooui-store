@@ -86,6 +86,9 @@ jobs:
           required=[
             'function buyNow(id)',
             'function goCheckout()',
+            'const quantityUnit=ar?"قطع":"pcs";',
+            'flex:0 0 34px!important',
+            'white-space:nowrap;unicode-bidi:isolate',
             'function goToSection(id)',
             'id="shop"',
             'id="faq"',
