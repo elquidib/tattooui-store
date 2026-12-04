@@ -264,7 +264,24 @@ jobs:
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203140000_bundle_cod_checkout.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150000_bundle_admin_management.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203170000_bundle_quantity_selection.sql
+          -- Products and gift pool were seeded before the all-active-products migration.
+          UPDATE public.bundle_offers SET is_active=true,gift_collection_id='00000000-0000-0000-0000-000000000099' WHERE offer_key IN ('3','5','7');
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204143000_bundle_include_all_active_products.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "UPDATE public.bundle_offers SET is_active=false WHERE offer_key IN ('3','5','7'); DELETE FROM public.bundle_offer_products;"
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204160000_bundle_restock_sync.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags)
+          VALUES ('00000000-0000-0000-0000-000000000009','Restock test',99,0,'active',9,ARRAY[]::text[],ARRAY['tattoo']);
+          UPDATE public.products SET stock=10 WHERE id='00000000-0000-0000-0000-000000000009';
+          DO $
+          BEGIN
+            IF (SELECT count(*) FROM public.bundle_offer_products ep JOIN public.bundle_offers o ON o.id=ep.offer_id
+                WHERE ep.product_id='00000000-0000-0000-0000-000000000009' AND ep.is_enabled) <> 3
+            THEN RAISE EXCEPTION 'Restocked active product was not synced to all three bundle offers'; END IF;
+          END $;
+          DELETE FROM public.bundle_offer_products WHERE product_id='00000000-0000-0000-0000-000000000009';
+          DELETE FROM public.products WHERE id='00000000-0000-0000-0000-000000000009';
+          SQL
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role; GRANT USAGE ON SCHEMA private TO service_role; GRANT ALL PRIVILEGES ON TABLE private.cod_rate_limits TO service_role;"
       - name: Verify offer seeds, public read security, atomic bundle COD, and legacy COD
         env:
