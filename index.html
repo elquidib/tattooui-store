@@ -341,8 +341,8 @@ body{background:var(--paper)}
 
 <style id="tattooui-mobile-tap-zoom-fix">
 
-/* Prevent accidental double-tap zoom on touch devices while preserving pinch-to-zoom accessibility. */
-html,body{-ms-touch-action:manipulation;touch-action:manipulation}
+/* Prevent accidental double-tap zoom on every storefront tap target, including positioned elements; preserve panning and pinch zoom. */
+*,*::before,*::after{-ms-touch-action:manipulation;touch-action:manipulation}
 </style>
 </head>
 <body>
