@@ -112,6 +112,10 @@ jobs:
             'if(bundleCheckoutActive)return',
             'p_bundle_offer_key:bundleCheckoutActive?String(bundleCheckoutOffer.offer_key):null',
             'FREE GIFT',
+            'Number(r.qty||0)',
+            'Surprise Free Gift',
+            'checkout-gift-label',
+            'هدية واحدة مع كل باقة',
             '/rest/v1/rpc/get_public_bundle_offer',
             'path.split("?")[0]==="/bundle"',
           ]
@@ -267,6 +271,7 @@ jobs:
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204143000_bundle_include_all_active_products.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204150000_bundle_product_stock_sync.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204153000_bundle_gift_availability_check.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204180000_bundle_random_gift_collection.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role; GRANT USAGE ON SCHEMA private TO service_role; GRANT ALL PRIVILEGES ON TABLE private.cod_rate_limits TO service_role;"
       - name: Verify offer seeds, public read security, atomic bundle COD, and legacy COD
         env:
@@ -372,6 +377,7 @@ jobs:
             SELECT coalesce(sum(line_total),0),count(*) FILTER (WHERE NOT is_gift),count(*) FILTER (WHERE is_gift)
               INTO v_item_sum,v_selected_count,v_gift_count FROM public.order_items WHERE order_id=v_order_id;
             IF v_item_sum <> 159 OR v_selected_count <> 5 OR v_gift_count <> 1 THEN RAISE EXCEPTION 'Bundle line items/gift mismatch'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM public.order_items i JOIN public.product_collections pc ON pc.product_id=i.product_id WHERE i.order_id=v_order_id AND i.is_gift AND pc.collection_id='00000000-0000-0000-0000-000000000099') THEN RAISE EXCEPTION 'Surprise gift membership check failed: gift product %, memberships %', (SELECT product_id FROM public.order_items WHERE order_id=v_order_id AND is_gift LIMIT 1), (SELECT string_agg(collection_id::text, ',') FROM public.product_collections WHERE product_id=(SELECT product_id FROM public.order_items WHERE order_id=v_order_id AND is_gift LIMIT 1)); END IF;
             IF (SELECT stock FROM public.products WHERE id='00000000-0000-0000-0000-000000000001') <> 9 THEN RAISE EXCEPTION 'Selected tattoo stock not deducted'; END IF;
             IF NOT EXISTS (SELECT 1 FROM public.order_items i JOIN public.products p ON p.id=i.product_id WHERE i.order_id=v_order_id AND i.is_gift AND p.stock=9) THEN RAISE EXCEPTION 'Gift stock not deducted'; END IF;
             PERFORM * FROM public.place_cod_order(
