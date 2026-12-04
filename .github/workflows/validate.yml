@@ -448,19 +448,18 @@ jobs:
           END $$;
           RESET ROLE;
           SQL
-          - name: Apply final bundle retirement migration
-            env:
-              PGPASSWORD: postgres
-            run: |
-              psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204121500_retire_bundle_and_fix_staff_discount.sql
-              psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
-              DO $$
-              BEGIN
-                IF EXISTS (SELECT 1 FROM public.bundle_offers WHERE is_active) THEN RAISE EXCEPTION 'Bundle offers remain active after retirement'; END IF;
-                IF public.get_public_bundle_offer('3') IS NOT NULL THEN RAISE EXCEPTION 'Public bundle lookup remains active'; END IF;
-                IF has_table_privilege('anon','public.bundle_offers','SELECT') OR has_table_privilege('authenticated','public.bundle_offers','SELECT') THEN RAISE EXCEPTION 'Bundle table is still readable'; END IF;
-                IF has_function_privilege('anon','public.get_public_bundle_offer(text)','EXECUTE') OR has_function_privilege('authenticated','public.get_public_bundle_offer(text)','EXECUTE') THEN RAISE EXCEPTION 'Public bundle RPC remains executable'; END IF;
-                IF NOT has_function_privilege('service_role','public.place_cod_order(text,text,text,text,text,jsonb,text,text)','EXECUTE') THEN RAISE EXCEPTION 'Normal COD RPC is unavailable to service role'; END IF;
-              END $$;
-              SQL
-
+      - name: Apply final bundle retirement migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204121500_retire_bundle_and_fix_staff_discount.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF EXISTS (SELECT 1 FROM public.bundle_offers WHERE is_active) THEN RAISE EXCEPTION 'Bundle offers remain active after retirement'; END IF;
+            IF public.get_public_bundle_offer('3') IS NOT NULL THEN RAISE EXCEPTION 'Public bundle lookup remains active'; END IF;
+            IF has_table_privilege('anon','public.bundle_offers','SELECT') OR has_table_privilege('authenticated','public.bundle_offers','SELECT') THEN RAISE EXCEPTION 'Bundle table is still readable'; END IF;
+            IF has_function_privilege('anon','public.get_public_bundle_offer(text)','EXECUTE') OR has_function_privilege('authenticated','public.get_public_bundle_offer(text)','EXECUTE') THEN RAISE EXCEPTION 'Public bundle RPC remains executable'; END IF;
+            IF NOT has_function_privilege('service_role','public.place_cod_order(text,text,text,text,text,jsonb,text,text)','EXECUTE') THEN RAISE EXCEPTION 'Normal COD RPC is unavailable to service role'; END IF;
+          END $$;
+          SQL
