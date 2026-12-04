@@ -579,8 +579,8 @@ DECLARE
   v_each integer;
 BEGIN
   SELECT count(*) INTO v_active FROM public.products WHERE status='active' AND stock>0;
-  IF v_active <> 12 THEN
-    RAISE EXCEPTION 'Expected 12 active in-stock products at migration time, found %', v_active;
+  IF v_active < 7 THEN
+    RAISE EXCEPTION 'Not enough active in-stock products for the largest bundle tier: %', v_active;
   END IF;
   SELECT count(*) INTO v_each
   FROM public.bundle_offers o
