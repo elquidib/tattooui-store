@@ -112,7 +112,6 @@ jobs:
             'if(bundleCheckoutActive)return',
             'p_bundle_offer_key:bundleCheckoutActive?String(bundleCheckoutOffer.offer_key):null',
             'FREE GIFT',
-            '1 pc</span>' not in html,
             'checkout-gift-item',
             'هدية مجانية مفاجأة',
             'Surprise Free Gift',
@@ -121,6 +120,7 @@ jobs:
           ]
           for item in required:
             assert item in html, f"Missing required storefront feature: {item}"
+          assert '1 pc</span>' not in html, "Bundle checkout must display the selected quantity"
           assert 'href="#shop"' not in html, "Unhandled #shop navigation remains"
           assert 'href="#faq"' not in html, "Unhandled #faq navigation remains"
           print("Storefront smoke checks passed")
