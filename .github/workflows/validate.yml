@@ -58,14 +58,9 @@ jobs:
             "async function loadCustomers()",
             "async function loadReviews()",
             "async function loadDiscounts()",
-            "async function loadBundleOffers()",
-            "async function saveBundleOffer(e)",
-            "function renderBundleEligibleProducts()",
-            "bundleOffersTab",
             "async function saveDiscount()",
-            "async function loadBundleOffers()",
-            "async function saveBundleOffer(e)",
-            "bundleOffersTab",
+            "retired-bundle-admin-ui",
+            '.tab[data-tab="bundleOffersTab"]',
             "async function saveOrderStatus(",
             "function exportDeliveryReconciliation()",
             "async function importDeliveryReconciliation(event)",
@@ -93,27 +88,20 @@ jobs:
             'id="trust"',
             'id="turnstileWidget"',
             'place-cod-order',
+            'function buyNow(id)',
+            'function goCheckout()',
+            'function submitOrder(e)',
             'function normalizeExternalBundleUrl()',
             'new RegExp("/+$")',
             'new URLSearchParams(location.search).toString()',
-            'const bundleOfferKey=isBundle?new URLSearchParams(path.split("?")[1]||"").get("offer"):null',
-            'function bundleView()',
-            'function bundleOfferMarkup(offer)',
-            'function toggleBundleProduct(productId)',
-            'function restoreBundleDraft(offer)',
-            'tattooui-bundle-draft-v1:',
-            'selectedBundleProductIds.length>=limit',
-            'function refreshBundleCheckoutOffer()',
-            'function addToCart(id,qty=1,sourceEl=null){if(bundleCheckoutActive)',
-            'function saveCart(){if(bundleCheckoutActive)',
-            'function openCart(){if(bundleCheckoutActive)',
-            'if(!bundleCheckoutActive)localStorage.setItem("tattooui-cart",JSON.stringify(cart))',
-            'const eligible=new Set((context.offer.products||[]).map(p=>String(p.id)))',
-            'if(bundleCheckoutActive)return',
-            'p_bundle_offer_key:bundleCheckoutActive?String(bundleCheckoutOffer.offer_key):null',
-            'FREE GIFT',
-            '/rest/v1/rpc/get_public_bundle_offer',
+            'location.replace("/"+(remaining?"?"+remaining:""))',
             'path.split("?")[0]==="/bundle"',
+            'clearBundleCheckoutContext()',
+            'location.hash="/"',
+            'place-cod-order',
+            'tattooui-cart',
+            'turnstile_token',
+            'p_idempotency_key:checkoutKey',
           ]
           for item in required:
             assert item in html, f"Missing required storefront feature: {item}"
@@ -137,45 +125,30 @@ jobs:
             assert item in headers, f"Missing header: {item}"
           print("Cloudflare header checks passed")
           PY
-      - name: Validate bundle migration and campaign rewrite
+      - name: Validate retired bundle behavior
         run: |
           python - <<'PY'
           from pathlib import Path
-          migration=Path("supabase/migrations/20261203130000_bundle_offers_foundation.sql").read_text()
-          checkout_migration=Path("supabase/migrations/20261203140000_bundle_cod_checkout.sql").read_text()
-          admin_migration=Path("supabase/migrations/20261203150000_bundle_admin_management.sql").read_text()
-          for item in [
-            "create table if not exists public.bundle_offers",
-            "create table if not exists public.bundle_offer_products",
-            "alter table public.bundle_offers enable row level security",
-            "alter table public.bundle_offer_products enable row level security",
-            "create or replace function public.get_public_bundle_offer",
-            "gift_collection_id uuid references public.collections(id)",
-            "gift_mode text not null default 'surprise_tattoo'",
-            "('3', 'Pack de 3 tatouages',",
-            "('5', 'Pack de 5 tatouages',",
-            "('7', 'Pack de 7 tatouages',",
-            "'Most Popular · Best Value'",
-            "grant execute on function public.get_public_bundle_offer(text) to anon, authenticated",
-          ]:
-            assert item in migration, f"Missing offer foundation requirement: {item}"
-          for item in [
-            "ADD COLUMN bundle_offer_id uuid REFERENCES public.bundle_offers(id) ON DELETE RESTRICT",
-            "bundle_offer_gift_config_check",
-            "public.place_cod_order(p_customer_name text, p_phone text, p_city text, p_address text, p_notes text, p_items jsonb, p_idempotency_key text, p_discount_code text, p_bundle_offer_key text)",
-            "BUNDLE_GIFT",
-            "FOR UPDATE OF p SKIP LOCKED",
-          ]:
-            assert item in checkout_migration, f"Missing COD migration requirement: {item}"
-          for item in [
-            "GRANT SELECT, INSERT, UPDATE, DELETE ON public.bundle_offers TO authenticated",
-            'CREATE POLICY "admin manage bundle offers"',
-            'CREATE POLICY "admin manage bundle offer products"',
-          ]:
-            assert item in admin_migration, f"Missing admin migration requirement: {item}"
+          storefront=Path("index.html").read_text()
+          admin=Path("admin/index.html").read_text()
+          edge=Path("supabase/functions/place-cod-order/index.ts").read_text()
+          migration=Path("supabase/migrations/20261204121500_retire_bundle_and_fix_staff_discount.sql").read_text()
           redirects=Path("_redirects").read_text()
-          assert "/bundle /index.html 200" in redirects, "Bundle route rewrite missing"
-          print("Bundle foundation smoke checks passed")
+          required_migration=[
+            "UPDATE public.bundle_offers SET is_active = false",
+            "SELECT NULL::jsonb",
+            "REVOKE ALL ON FUNCTION public.get_public_bundle_offer(text)",
+            "REVOKE ALL ON TABLE public.bundle_offers",
+            "REVOKE ALL ON TABLE public.bundle_offer_products",
+          ]
+          for item in required_migration:
+            assert item in migration, f"Missing bundle retirement protection: {item}"
+          assert "normalizeExternalBundleUrl" in storefront and 'location.hash="/"' in storefront, "Direct and hash bundle routes must return to home"
+          assert "retired-bundle-admin-ui" in admin and "display:none!important" in admin, "Retired bundle admin controls must remain hidden"
+          assert "p_bundle_offer_key" not in storefront, "Normal storefront checkout must not send bundle metadata"
+          assert "bundle-development-tattooui-store" not in edge and "workers.dev" not in edge, "Retired bundle preview origin must not be allowed"
+          assert "/bundle /index.html 200" in redirects, "Legacy bundle URLs must still reach the SPA retirement redirect"
+          print("Retired bundle protections passed")
           PY
 
   sql-migration-test:
@@ -198,7 +171,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
-      - name: Build disposable TATTO✦OUI schema and apply bundle migrations
+      - name: Build disposable schema and replay historical bundle migrations
         env:
           PGPASSWORD: postgres
         run: |
@@ -264,7 +237,7 @@ jobs:
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203140000_bundle_cod_checkout.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150000_bundle_admin_management.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role; GRANT USAGE ON SCHEMA private TO service_role; GRANT ALL PRIVILEGES ON TABLE private.cod_rate_limits TO service_role;"
-      - name: Verify offer seeds, public read security, atomic bundle COD, and legacy COD
+      - name: Verify historical migration compatibility and normal COD behavior
         env:
           PGPASSWORD: postgres
         run: |
@@ -475,4 +448,19 @@ jobs:
           END $$;
           RESET ROLE;
           SQL
+          - name: Apply final bundle retirement migration
+            env:
+              PGPASSWORD: postgres
+            run: |
+              psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204121500_retire_bundle_and_fix_staff_discount.sql
+              psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+              DO $$
+              BEGIN
+                IF EXISTS (SELECT 1 FROM public.bundle_offers WHERE is_active) THEN RAISE EXCEPTION 'Bundle offers remain active after retirement'; END IF;
+                IF public.get_public_bundle_offer('3') IS NOT NULL THEN RAISE EXCEPTION 'Public bundle lookup remains active'; END IF;
+                IF has_table_privilege('anon','public.bundle_offers','SELECT') OR has_table_privilege('authenticated','public.bundle_offers','SELECT') THEN RAISE EXCEPTION 'Bundle table is still readable'; END IF;
+                IF has_function_privilege('anon','public.get_public_bundle_offer(text)','EXECUTE') OR has_function_privilege('authenticated','public.get_public_bundle_offer(text)','EXECUTE') THEN RAISE EXCEPTION 'Public bundle RPC remains executable'; END IF;
+                IF NOT has_function_privilege('service_role','public.place_cod_order(text,text,text,text,text,jsonb,text,text)','EXECUTE') THEN RAISE EXCEPTION 'Normal COD RPC is unavailable to service role'; END IF;
+              END $$;
+              SQL
 
