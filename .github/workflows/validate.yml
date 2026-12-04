@@ -273,12 +273,18 @@ jobs:
           INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags)
           VALUES ('00000000-0000-0000-0000-000000000009','Restock test',99,0,'active',9,ARRAY[]::text[],ARRAY['tattoo']);
           UPDATE public.products SET stock=10 WHERE id='00000000-0000-0000-0000-000000000009';
-          DO $
+          DO $restock$
           BEGIN
             IF (SELECT count(*) FROM public.bundle_offer_products ep JOIN public.bundle_offers o ON o.id=ep.offer_id
                 WHERE ep.product_id='00000000-0000-0000-0000-000000000009' AND ep.is_enabled) <> 3
             THEN RAISE EXCEPTION 'Restocked active product was not synced to all three bundle offers'; END IF;
-          END $;
+          END $restock$;
+          DO $access$
+          BEGIN
+            IF has_function_privilege('anon','public.sync_active_products_to_bundle_offers()','EXECUTE')
+               OR has_function_privilege('authenticated','public.sync_active_products_to_bundle_offers()','EXECUTE')
+            THEN RAISE EXCEPTION 'Internal bundle trigger function must not be directly executable through the Data API'; END IF;
+          END $access$;
           DELETE FROM public.bundle_offer_products WHERE product_id='00000000-0000-0000-0000-000000000009';
           DELETE FROM public.products WHERE id='00000000-0000-0000-0000-000000000009';
           SQL
