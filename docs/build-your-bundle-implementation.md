@@ -1,7 +1,4 @@
-# TATTO✦OUI — Retired Build Your Bundle implementation plan
-
-> **RETIRED — 4 December 2026.** This is historical implementation documentation only. Build Your Bundle is not part of the live storefront, must not be re-enabled, and must not be deployed. The production database retains legacy records only for historical order readability.
-
+# TATTO✦OUI — Build Your Bundle implementation plan
 
 ## Safety boundary
 

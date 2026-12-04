@@ -14,7 +14,12 @@ const isAllowedOrigin = (origin: string) => {
     const isPagesPreview =
       parsed.hostname.endsWith(".tattooui-store.pages.dev") &&
       parsed.hostname.length > ".tattooui-store.pages.dev".length;
-    return parsed.protocol === "https:" && isPagesPreview;
+    // Cloudflare Worker Preview URL for this development branch:
+    // bundle-development-tattooui-store.<account-subdomain>.workers.dev
+    const isBundleWorkerPreview =
+      parsed.hostname.startsWith("bundle-development-tattooui-store.") &&
+      parsed.hostname.endsWith(".workers.dev");
+    return parsed.protocol === "https:" && (isPagesPreview || isBundleWorkerPreview);
   } catch {
     return false;
   }
@@ -81,6 +86,7 @@ Deno.serve(async (req) => {
       p_items: unknown[];
       p_idempotency_key: string;
       p_discount_code?: string | null;
+      p_bundle_offer_key?: string | null;
       };
   };
 
@@ -129,6 +135,9 @@ Deno.serve(async (req) => {
     return json(req, { error: "Invalid order request." }, 400);
   }
 
+  if (order.p_bundle_offer_key != null && !/^[a-zA-Z0-9_-]{1,64}$/.test(String(order.p_bundle_offer_key))) {
+    return json(req, { error: "Invalid bundle offer." }, 400);
+  }
 
   const normalizedPhone = normalizeMoroccanPhone(order.p_phone);
   if (!normalizedPhone) return json(req, { error: "Please enter a valid Moroccan mobile number starting with 06 or 07 (10 digits)." }, 400);
@@ -157,6 +166,7 @@ Deno.serve(async (req) => {
     p_items: order.p_items,
     p_idempotency_key: order.p_idempotency_key,
     p_discount_code: order.p_discount_code ?? null,
+    p_bundle_offer_key: order.p_bundle_offer_key ?? null,
   });
 
   if (error) {
