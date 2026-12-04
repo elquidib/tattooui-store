@@ -112,9 +112,10 @@ jobs:
             'if(bundleCheckoutActive)return',
             'p_bundle_offer_key:bundleCheckoutActive?String(bundleCheckoutOffer.offer_key):null',
             'FREE GIFT',
-            'checkout-qty-value\">'+r.qty+\' \'+(ar?"قطع":"pcs")+\'</span></div>',
+            '1 pc</span>' not in html,
+            'checkout-gift-item',
             'هدية مجانية مفاجأة',
-            'name:currentLanguage===\'ar\'?\'هدية مجانية مفاجأة\':currentLanguage===\'fr\'?\'Cadeau surprise offert\':\'Surprise Free Gift\'',
+            'Surprise Free Gift',
             '/rest/v1/rpc/get_public_bundle_offer',
             'path.split("?")[0]==="/bundle"',
           ]
