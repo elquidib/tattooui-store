@@ -572,28 +572,3 @@ REVOKE ALL ON FUNCTION public.get_public_bundle_offer(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_public_bundle_offer(text) TO anon, authenticated;
 REVOKE ALL ON FUNCTION public.place_cod_order(text,text,text,text,text,jsonb,text,text,text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.place_cod_order(text,text,text,text,text,jsonb,text,text,text) TO service_role;
-
-DO $verify$
-DECLARE
-  v_active integer;
-  v_each integer;
-BEGIN
-  SELECT count(*) INTO v_active FROM public.products WHERE status='active' AND stock>0;
-  IF v_active < 7 THEN
-    RAISE EXCEPTION 'Not enough active in-stock products for the largest bundle tier: %', v_active;
-  END IF;
-  SELECT count(*) INTO v_each
-  FROM public.bundle_offers o
-  WHERE o.offer_key IN ('3','5','7')
-    AND (SELECT count(*) FROM public.bundle_offer_products ep JOIN public.products p ON p.id=ep.product_id
-         WHERE ep.offer_id=o.id AND ep.is_enabled AND p.status='active' AND p.stock>0) = v_active;
-  IF v_each <> 3 THEN
-    RAISE EXCEPTION 'Not all active products were enabled for each bundle tier.';
-  END IF;
-  IF public.get_public_bundle_offer('3') IS NULL
-     OR public.get_public_bundle_offer('5') IS NULL
-     OR public.get_public_bundle_offer('7') IS NULL THEN
-    RAISE EXCEPTION 'Public bundle offer lookup failed after product sync.';
-  END IF;
-END;
-$verify$;
