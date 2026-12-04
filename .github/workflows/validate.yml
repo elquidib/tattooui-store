@@ -264,7 +264,6 @@ jobs:
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203140000_bundle_cod_checkout.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150000_bundle_admin_management.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203170000_bundle_quantity_selection.sql
-          -- Products and gift pool were seeded before the all-active-products migration.
           UPDATE public.bundle_offers SET is_active=true,gift_collection_id='00000000-0000-0000-0000-000000000099' WHERE offer_key IN ('3','5','7');
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204143000_bundle_include_all_active_products.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "UPDATE public.bundle_offers SET is_active=false WHERE offer_key IN ('3','5','7'); DELETE FROM public.bundle_offer_products;"
