@@ -14,12 +14,7 @@ const isAllowedOrigin = (origin: string) => {
     const isPagesPreview =
       parsed.hostname.endsWith(".tattooui-store.pages.dev") &&
       parsed.hostname.length > ".tattooui-store.pages.dev".length;
-    // Cloudflare Worker Preview URL for this development branch:
-    // bundle-development-tattooui-store.<account-subdomain>.workers.dev
-    const isBundleWorkerPreview =
-      parsed.hostname.startsWith("bundle-development-tattooui-store.") &&
-      parsed.hostname.endsWith(".workers.dev");
-    return parsed.protocol === "https:" && (isPagesPreview || isBundleWorkerPreview);
+    return parsed.protocol === "https:" && isPagesPreview;
   } catch {
     return false;
   }
