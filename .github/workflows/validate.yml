@@ -227,6 +227,15 @@ jobs:
             status text NOT NULL DEFAULT 'active', sort_order integer NOT NULL DEFAULT 0,
             created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
           );
+          INSERT INTO public.products(id,name,price,stock,status,sort_order)
+          VALUES
+            ('00000000-0000-0000-0000-00000000a001','Migration fixture 1',1,1,'active',901),
+            ('00000000-0000-0000-0000-00000000a002','Migration fixture 2',1,1,'active',902),
+            ('00000000-0000-0000-0000-00000000a003','Migration fixture 3',1,1,'active',903),
+            ('00000000-0000-0000-0000-00000000a004','Migration fixture 4',1,1,'active',904),
+            ('00000000-0000-0000-0000-00000000a005','Migration fixture 5',1,1,'active',905),
+            ('00000000-0000-0000-0000-00000000a006','Migration fixture 6',1,1,'active',906),
+            ('00000000-0000-0000-0000-00000000a007','Migration fixture 7',1,1,'active',907);
           CREATE TABLE public.collections (id uuid PRIMARY KEY, name text NOT NULL, status text NOT NULL DEFAULT 'active');
           CREATE TABLE public.product_collections (product_id uuid NOT NULL, collection_id uuid NOT NULL, PRIMARY KEY(product_id,collection_id));
           CREATE TABLE public.customers (
@@ -268,6 +277,7 @@ jobs:
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150000_bundle_admin_management.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203170000_bundle_quantity_selection.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204143000_bundle_include_all_active_products.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "UPDATE public.products SET status='draft' WHERE id::text LIKE '00000000-0000-0000-0000-00000000a%';"
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role; GRANT USAGE ON SCHEMA private TO service_role; GRANT ALL PRIVILEGES ON TABLE private.cod_rate_limits TO service_role;"
       - name: Verify offer seeds, public read security, atomic bundle COD, and legacy COD
         env:
