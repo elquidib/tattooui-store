@@ -1104,7 +1104,7 @@ function bundleOfferMarkup(offer){
   const subtitle='';
   return '<div class="bundle-offer-card bundle-picker-clean">'+
     '<div class="bundle-picker-heading"><button type="button" class="bundle-back-packs" onclick="backToBundleTiers()">→ تغيير الباقة</button><span class="bundle-badge">'+count+' وشوم</span><h2>اختار وشومك</h2>'+subtitle+'</div>'+
-    '<div class="bundle-picker-summary"><div><strong>'+count+' وشوم</strong><small>'+money(price)+'</small><em>التوصيل مجاني</em></div><div class="bundle-picker-progress"><b dir="ltr">'+selected+' / '+count+'</b><span>مختارة</span><div class="bundle-progress-track"><span style="width:'+progress+'%"></span></div></div></div>'+
+    '<div class="bundle-picker-summary"><h3 class="bundle-picker-summary-title">'+count+' وشوم <span aria-hidden="true">—</span> '+Number(price).toLocaleString("fr-MA")+' درهم</h3><div class="bundle-picker-progress"><div class="bundle-picker-progress-label"><b dir="ltr">'+selected+' / '+count+'</b><span>مختارة</span></div><div class="bundle-progress-track"><span style="width:'+progress+'%"></span></div></div></div>'+
     gift+
     (enough?'<p class="bundle-picker-instruction">'+status+'</p><div class="bundle-select-grid">'+cards+'</div>':'<p class="bundle-no-products">'+status+'</p>')+
     '<div class="bundle-next-step"><span>'+(selected===count?'باقتك واجدة!':'باقي '+(count-selected)+' اختيارات')+'</span></div></div>'+(selected===count?'<div class="bundle-sticky-cta" role="region" aria-label="متابعة الطلب"><span>الباقة ديالك واجدة</span><button type="button" onclick="beginBundleCheckout()">كمّل الطلب <b aria-hidden="true">←</b></button></div>':'');
@@ -1340,15 +1340,15 @@ function updateSEO(){
 .bundle-view .bundle-kicker,.bundle-view .bundle-hero>p,.bundle-view .bundle-how{display:none!important}
 .bundle-view .bundle-hero>h1{font-size:clamp(29px,5vw,42px);margin:5px 0 18px}
 .bundle-view .bundle-offer-card.bundle-picker-clean{padding:clamp(13px,2.5vw,24px);text-align:right}
-.bundle-picker-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 17px;padding:0 0 13px;border-bottom:1px solid #eee4dc;font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif}
-.bundle-picker-summary>div:first-child{display:flex;flex-direction:column;gap:3px}
-.bundle-picker-summary>div:first-child strong{font-size:17px;color:#30231d}
-.bundle-picker-summary>div:first-child small{font-size:14px;color:#9b5034;font-weight:800}
-.bundle-picker-progress{min-width:48%;max-width:260px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 9px;text-align:left}
-.bundle-picker-progress>b{font-size:17px;color:#9b5034;font-variant-numeric:tabular-nums}
-.bundle-picker-progress>span{font-size:12px;color:#82746a;text-align:right}
-.bundle-picker-progress .bundle-progress-track{grid-column:1/-1;width:100%;height:7px;margin:3px 0 0;background:#eee5dd}
-.bundle-picker-progress .bundle-progress-track span{background:#A65335;border-radius:99px}
+.bundle-picker-summary{display:flex;flex-direction:column;align-items:stretch;gap:11px;margin:0 0 17px;padding:15px 16px;border:1px solid #e6e3da;border-radius:16px;background:#f3f4ef;font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif}
+.bundle-picker-summary-title{margin:0;color:#30231d;font-size:clamp(19px,5vw,24px);font-weight:900;line-height:1.45;white-space:nowrap;letter-spacing:-.25px}
+.bundle-picker-summary-title span{color:#9b5034;padding:0 2px}
+.bundle-picker-progress{width:100%;max-width:none;display:flex;flex-direction:column;gap:7px;text-align:right}
+.bundle-picker-progress-label{display:flex;align-items:center;gap:7px;direction:rtl}
+.bundle-picker-progress-label>b{font-size:17px;color:#9b5034;font-weight:900;font-variant-numeric:tabular-nums}
+.bundle-picker-progress-label>span{font-size:13px;color:#82746a;font-weight:600}
+.bundle-picker-progress .bundle-progress-track{width:100%;height:7px;margin:0;background:#e6e0d8;border-radius:99px;overflow:hidden}
+.bundle-picker-progress .bundle-progress-track span{display:block;height:100%;background:#A65335;border-radius:99px;transition:width .2s ease}
 .bundle-view .bundle-select-grid{direction:rtl;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .bundle-view .bundle-select-card{border-radius:15px;background:#fff;border:1.5px solid #e8ded5;text-align:right;padding-bottom:8px}
 .bundle-view .bundle-select-card img{aspect-ratio:1/1;object-fit:cover}
