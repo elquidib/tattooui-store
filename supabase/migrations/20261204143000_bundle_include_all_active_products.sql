@@ -127,8 +127,7 @@ begin
 
   return v_offer;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.place_cod_order(p_customer_name text, p_phone text, p_city text, p_address text, p_notes text, p_items jsonb, p_idempotency_key text, p_discount_code text, p_bundle_offer_key text)
  RETURNS TABLE(order_id uuid, order_number bigint, subtotal numeric, discount_amount numeric, shipping numeric, total numeric)
@@ -567,8 +566,7 @@ EXCEPTION
     END IF;
     RAISE;
 END;
-$function$
-
+$function$;
 
 REVOKE ALL ON FUNCTION public.get_public_bundle_offer(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_public_bundle_offer(text) TO anon, authenticated;
