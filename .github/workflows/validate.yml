@@ -112,6 +112,9 @@ jobs:
             'if(bundleCheckoutActive)return',
             'p_bundle_offer_key:bundleCheckoutActive?String(bundleCheckoutOffer.offer_key):null',
             'FREE GIFT',
+            'checkout-qty-value\">'+r.qty+\' \'+(ar?"قطع":"pcs")+\'</span></div>',
+            'هدية مجانية مفاجأة',
+            'name:currentLanguage===\'ar\'?\'هدية مجانية مفاجأة\':currentLanguage===\'fr\'?\'Cadeau surprise offert\':\'Surprise Free Gift\'',
             '/rest/v1/rpc/get_public_bundle_offer',
             'path.split("?")[0]==="/bundle"',
           ]
@@ -267,6 +270,7 @@ jobs:
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204143000_bundle_include_all_active_products.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204150000_bundle_product_stock_sync.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204153000_bundle_gift_availability_check.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204160000_scope_surprise_gift_to_collection.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role; GRANT USAGE ON SCHEMA private TO service_role; GRANT ALL PRIVILEGES ON TABLE private.cod_rate_limits TO service_role;"
       - name: Verify offer seeds, public read security, atomic bundle COD, and legacy COD
         env:
@@ -284,6 +288,8 @@ jobs:
             IF (SELECT fixed_price FROM public.bundle_offers WHERE offer_key='7') <> 199 THEN RAISE EXCEPTION '7-pack price mismatch'; END IF;
             IF has_table_privilege('anon','public.bundle_offers','SELECT') THEN RAISE EXCEPTION 'Anonymous direct table reads must be denied'; END IF;
             IF NOT has_function_privilege('anon','public.get_public_bundle_offer(text)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous offer RPC access missing'; END IF;
+            IF position('gift_pc.collection_id = v_bundle_gift_collection_id' in pg_get_functiondef('public.place_cod_order(text,text,text,text,text,jsonb,text,text,text)'::regprocedure)) = 0 THEN RAISE EXCEPTION 'Surprise gift must be selected from the configured gift collection'; END IF;
+            IF position('gift_tag' in pg_get_functiondef('public.place_cod_order(text,text,text,text,text,jsonb,text,text,text)'::regprocedure)) = 0 THEN RAISE EXCEPTION 'Multi-piece sets must be excluded from surprise gifts'; END IF;
             IF NOT has_function_privilege('service_role','public.place_cod_order(text,text,text,text,text,jsonb,text,text,text)','EXECUTE') THEN RAISE EXCEPTION 'Service role bundle COD access missing'; END IF;
             IF NOT has_table_privilege('authenticated','public.bundle_offers','UPDATE') THEN RAISE EXCEPTION 'Admin bundle offer grant missing'; END IF;
             IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename='bundle_offers' AND policyname='admin manage bundle offers') THEN RAISE EXCEPTION 'Admin bundle offer policy missing'; END IF;
