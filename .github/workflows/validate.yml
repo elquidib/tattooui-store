@@ -287,6 +287,7 @@ jobs:
             IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename='bundle_offers' AND policyname='admin manage bundle offers') THEN RAISE EXCEPTION 'Admin bundle offer policy missing'; END IF;
           END $$;
           INSERT INTO public.collections(id,name,status) VALUES ('00000000-0000-0000-0000-000000000099','Gift Pool','active');
+          ALTER TABLE public.products DISABLE TRIGGER sync_active_products_to_bundle_offers;
           INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags) VALUES
             ('00000000-0000-0000-0000-000000000001','Tattoo 1',99,10,'active',1,ARRAY[]::text[],ARRAY['tattoo']),
             ('00000000-0000-0000-0000-000000000002','Tattoo 2',99,10,'active',2,ARRAY[]::text[],ARRAY['tattoo']),
@@ -322,6 +323,7 @@ jobs:
               '00000000-0000-0000-0000-000000000007'
             );
 
+          ALTER TABLE public.products ENABLE TRIGGER sync_active_products_to_bundle_offers;
           UPDATE public.bundle_offers SET is_active=true,gift_collection_id='00000000-0000-0000-0000-000000000099' WHERE offer_key IN ('3','5','7');
           SET ROLE anon;
           DO $$
@@ -475,6 +477,37 @@ jobs:
               NULL;
             END;
           END $$;
+          -- A live product that starts out of stock must enter all bundle tiers when restocked.
+          INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags)
+          VALUES ('00000000-0000-0000-0000-000000000009','Restock Sync Tattoo',99,0,'inactive',9,ARRAY[]::text[],ARRAY['tattoo']);
+          UPDATE public.products SET status='active' WHERE id='00000000-0000-0000-0000-000000000009';
+          DO $restockinactive$
+          BEGIN
+            IF EXISTS (SELECT 1 FROM public.bundle_offer_products ep
+              JOIN public.products p ON p.id=ep.product_id
+              WHERE p.id='00000000-0000-0000-0000-000000000009') THEN
+              RAISE EXCEPTION 'Out-of-stock product must not be added to bundle tiers yet';
+            END IF;
+          END $restockinactive$;
+          UPDATE public.products SET stock=5 WHERE id='00000000-0000-0000-0000-000000000009';
+          DO $restockactive$
+          DECLARE v_count integer;
+          BEGIN
+            SELECT count(*) INTO v_count FROM public.bundle_offer_products ep
+            JOIN public.bundle_offers o ON o.id=ep.offer_id
+            WHERE ep.product_id='00000000-0000-0000-0000-000000000009' AND ep.is_enabled;
+            IF v_count <> 3 THEN RAISE EXCEPTION 'Restocked live product must be enabled in all 3 bundle tiers; found %',v_count; END IF;
+          END $restockactive$;
+          UPDATE public.products SET stock=0 WHERE id='00000000-0000-0000-0000-000000000009';
+          UPDATE public.products SET stock=5 WHERE id='00000000-0000-0000-0000-000000000009';
+          DO $restockagain$
+          DECLARE v_count integer;
+          BEGIN
+            SELECT count(*) INTO v_count FROM public.bundle_offer_products ep
+            JOIN public.bundle_offers o ON o.id=ep.offer_id
+            WHERE ep.product_id='00000000-0000-0000-0000-000000000009' AND ep.is_enabled;
+            IF v_count <> 3 THEN RAISE EXCEPTION 'Repeated restock must preserve bundle eligibility; found %',v_count; END IF;
+          END $restockagain$;
           RESET ROLE;
           SQL
 
