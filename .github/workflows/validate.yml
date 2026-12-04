@@ -478,6 +478,7 @@ jobs:
               NULL;
             END;
           END $$;
+          RESET ROLE;
           ALTER TABLE public.products ENABLE TRIGGER sync_active_products_to_bundle_offers;
           -- A live product that starts out of stock must enter all bundle tiers when restocked.
           INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags)
