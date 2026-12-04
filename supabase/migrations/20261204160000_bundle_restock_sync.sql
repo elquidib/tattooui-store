@@ -22,3 +22,5 @@ CREATE TRIGGER sync_active_products_to_bundle_offers
 AFTER INSERT OR UPDATE OF status, stock ON public.products
 FOR EACH ROW
 EXECUTE FUNCTION public.sync_active_products_to_bundle_offers();
+
+REVOKE ALL ON FUNCTION public.sync_active_products_to_bundle_offers() FROM PUBLIC, anon, authenticated;
