@@ -520,4 +520,72 @@ jobs:
           END $restockagain$;
           RESET ROLE;
           SQL
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209100000_minimum_three_tattoos_nationwide_delivery.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags) VALUES
+            ('00000000-0000-0000-0000-000000000010','Minimum Test Tattoo 1',29,5,'active',10,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000011','Minimum Test Tattoo 2',35,5,'active',11,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000012','Minimum Test Tattoo 3',35,5,'active',12,ARRAY[]::text[],ARRAY['tattoo']);
+          SET ROLE service_role;
+          DO $minimumthree$
+          DECLARE v_subtotal numeric; v_shipping numeric; v_total numeric;
+          BEGIN
+            SELECT x.subtotal,x.shipping,x.total INTO v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Minimum Three Test','0712345680','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000010","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000011","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000012","quantity":1}]'::jsonb,
+              'minimum-three-order-key-0001',NULL
+            ) x;
+            IF v_subtotal <> 99 OR v_shipping <> 10 OR v_total <> 109 THEN
+              RAISE EXCEPTION 'Expected 99 DH subtotal + 10 DH nationwide delivery = 109 DH; got %, %, %',v_subtotal,v_shipping,v_total;
+            END IF;
+          END $minimumthree$;
+          DO $rejecttwo$
+          BEGIN
+            BEGIN
+              PERFORM * FROM public.place_cod_order(
+                'Minimum Two Test','0712345681','Agadir','Test address',NULL,
+                '[{"product_id":"00000000-0000-0000-0000-000000000010","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000011","quantity":1}]'::jsonb,
+                'minimum-two-order-key-0001',NULL
+              );
+              RAISE EXCEPTION 'Expected two tattoos to be rejected';
+            EXCEPTION WHEN OTHERS THEN
+              IF SQLERRM NOT LIKE 'Please select at least 3 tattoos%' THEN RAISE; END IF;
+            END;
+          END $rejecttwo$;
+          DO $edgecompat$
+          DECLARE v_shipping numeric; v_total numeric;
+          BEGIN
+            SELECT x.shipping,x.total INTO v_shipping,v_total
+            FROM public.place_cod_order(
+              'Edge Compatibility Test','0712345682','Casablanca','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000010","quantity":3}]'::jsonb,
+              'minimum-three-edge-key-0001',NULL,NULL
+            ) x;
+            IF v_shipping <> 10 OR v_total <> 97 THEN
+              RAISE EXCEPTION '9-argument Edge RPC must delegate to 10 DH delivery; got %, %',v_shipping,v_total;
+            END IF;
+          END $edgecompat$;
+          DO $rejectbundle$
+          BEGIN
+            BEGIN
+              PERFORM * FROM public.place_cod_order(
+                'Old Bundle Test','0712345683','Agadir','Test address',NULL,
+                '[{"product_id":"00000000-0000-0000-0000-000000000010","quantity":3}]'::jsonb,
+                'old-bundle-retired-key-0001',NULL,'3'
+              );
+              RAISE EXCEPTION 'Expected old fixed-price bundle RPC to be retired';
+            EXCEPTION WHEN OTHERS THEN
+              IF SQLERRM NOT LIKE 'Fixed bundle offers are no longer available%' THEN RAISE; END IF;
+            END;
+          END $rejectbundle$;
+          RESET ROLE;
+          DO $shippingconfig$
+          BEGIN
+            IF (SELECT shipping_fee FROM public.site_settings WHERE id=true) <> 10 THEN
+              RAISE EXCEPTION 'Site settings must show 10 DH nationwide delivery';
+            END IF;
+          END $shippingconfig$;
+          SQL
+
 
