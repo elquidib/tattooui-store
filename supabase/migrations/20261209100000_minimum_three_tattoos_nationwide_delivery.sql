@@ -1,23 +1,20 @@
--- TATTO✦OUI: minimum three tattoos and flat nationwide delivery.
--- Apply only after the development preview and COD end-to-end tests pass.
+-- TATTO✦OUI: minimum three tattoos and flat 10 DH nationwide delivery.
+-- Product prices are deliberately untouched; the admin dashboard remains the
+-- single place to manage each tattoo's price.
 
 UPDATE public.site_settings
-SET shipping_fee = 10,
-    updated_at = now()
+SET shipping_fee = 10
 WHERE id = true;
 
--- Canonical COD transaction: preserve the existing validation, locking,
--- inventory, discount, and idempotency behavior while enforcing 3+ tattoo units
--- and a fixed 10 DH delivery fee for every Moroccan city.
-CREATE OR REPLACE FUNCTION public.place_cod_order(
-  p_customer_name text, p_phone text, p_city text, p_address text, p_notes text,
-  p_items jsonb, p_idempotency_key text, p_discount_code text
-)
-RETURNS TABLE(order_id uuid, order_number bigint, subtotal numeric, discount_amount numeric, shipping numeric, total numeric)
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO ''
-SET statement_timeout TO '4s'
+-- Preserve the current hardened COD function (validation, rate limits,
+-- idempotency, inventory locking, discounts and customer updates), while
+-- retiring fixed-price bundle checkout and enforcing 3+ tattoo units.
+CREATE OR REPLACE FUNCTION public.place_cod_order(p_customer_name text, p_phone text, p_city text, p_address text, p_notes text, p_items jsonb, p_idempotency_key text, p_discount_code text, p_bundle_offer_key text)
+ RETURNS TABLE(order_id uuid, order_number bigint, subtotal numeric, discount_amount numeric, shipping numeric, total numeric)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET statement_timeout TO '4s'
 AS $function$
 DECLARE
   v_customer_id uuid;
@@ -50,6 +47,18 @@ DECLARE
   v_discount_ends_at timestamptz;
   v_discount_active boolean;
   v_code text;
+  v_bundle_offer_id uuid;
+  v_bundle_required_count integer;
+  v_bundle_price numeric;
+  v_bundle_gift_mode text;
+  v_bundle_gift_product_id uuid;
+  v_bundle_gift_collection_id uuid;
+  v_bundle_gift_id uuid;
+  v_bundle_gift_name text;
+  v_bundle_index integer := 0;
+  v_bundle_unit_price numeric;
+  v_bundle_line_price numeric;
+  v_bundle_remaining numeric;
   v_item_count integer := 0;
 BEGIN
   IF coalesce(length(trim(p_idempotency_key)),0) < 20
@@ -71,7 +80,7 @@ BEGIN
   END IF;
 
   v_headers := nullif(current_setting('request.headers', true), '')::json;
-  v_ip := coalesce(v_headers->>'cf-connecting-ip', null);
+  v_ip := coalesce(v_headers->>'x-client-ip', v_headers->>'cf-connecting-ip', null);
   IF v_ip IS NOT NULL AND length(trim(v_ip)) BETWEEN 7 AND 64 THEN
     v_ip := trim(v_ip);
     DELETE FROM private.cod_rate_limits
@@ -95,14 +104,10 @@ BEGIN
 
   v_digits := regexp_replace(coalesce(p_phone,''),'[^0-9]','','g');
 
-  IF v_digits ~ '^212[567][0-9]{8}$' THEN
-    v_phone := '+' || v_digits;
-  ELSIF v_digits ~ '^0[567][0-9]{8}$' THEN
-    v_phone := '+212' || substring(v_digits from 2);
-  ELSIF v_digits ~ '^[567][0-9]{8}$' THEN
-    v_phone := '+212' || v_digits;
+  IF v_digits ~ '^0[67][0-9]{8}$' THEN
+    v_phone := v_digits;
   ELSE
-    RAISE EXCEPTION 'Please enter a valid Moroccan phone number.';
+    RAISE EXCEPTION 'Please enter a valid Moroccan mobile number starting with 06 or 07 (10 digits).';
   END IF;
 
   IF coalesce(length(trim(p_city)),0) < 2
@@ -124,9 +129,12 @@ BEGIN
   IF (
     SELECT count(*) FROM jsonb_array_elements(p_items) x
   ) <> (
-    SELECT count(distinct (x->>'product_id')) FROM jsonb_array_elements(p_items) x
+    SELECT count(distinct ((x->>'product_id')::uuid)) FROM jsonb_array_elements(p_items) x
   ) THEN
     RAISE EXCEPTION 'Invalid cart. Please review your items and try again.';
+  END IF;
+  IF p_bundle_offer_key IS NOT NULL THEN
+    RAISE EXCEPTION 'Fixed bundle offers are no longer available. Select at least 3 tattoos.';
   END IF;
 
   v_shipping := 10;
@@ -255,13 +263,16 @@ BEGIN
   INSERT INTO public.orders(
     customer_id, customer_name, phone, city, address, notes,
     subtotal, discount_code, discount_amount, shipping, total,
-    payment_method, status, idempotency_key
+    payment_method, status, idempotency_key,
+    bundle_offer_id, bundle_offer_key, bundle_item_count
   )
   VALUES(
     v_customer_id, trim(p_customer_name), v_phone, trim(p_city),
     trim(p_address), nullif(trim(p_notes),''), v_subtotal,
     nullif(v_code,''), v_discount_amount, v_shipping,
-    v_total, 'cod', 'new', trim(p_idempotency_key)
+    v_total, 'cod', 'new', trim(p_idempotency_key),
+    v_bundle_offer_id, CASE WHEN p_bundle_offer_key IS NULL THEN NULL ELSE trim(p_bundle_offer_key) END,
+    v_bundle_required_count
   )
   RETURNING public.orders.id, public.orders.order_number
   INTO v_order_id, v_order_number;
@@ -273,15 +284,45 @@ BEGIN
     SELECT p.name, p.price INTO v_name, v_price
     FROM public.products p WHERE p.id = v_product_id;
 
-    INSERT INTO public.order_items(
-      order_id, product_id, product_name, unit_price, quantity, line_total
-    )
-    VALUES(v_order_id, v_product_id, v_name, v_price, v_qty, v_price * v_qty);
+    IF p_bundle_offer_key IS NOT NULL THEN
+      v_bundle_index := v_bundle_index + v_qty;
+      IF v_bundle_index < v_bundle_required_count THEN
+        v_bundle_line_price := v_bundle_unit_price * v_qty;
+      ELSE
+        v_bundle_line_price := v_bundle_remaining;
+      END IF;
+      v_bundle_remaining := v_bundle_remaining - v_bundle_line_price;
+
+      INSERT INTO public.order_items(
+        order_id, product_id, product_name, unit_price, quantity, line_total
+      )
+      VALUES(v_order_id, v_product_id, v_name, v_bundle_line_price / v_qty, v_qty, v_bundle_line_price);
+    ELSE
+      INSERT INTO public.order_items(
+        order_id, product_id, product_name, unit_price, quantity, line_total
+      )
+      VALUES(v_order_id, v_product_id, v_name, v_price, v_qty, v_price * v_qty);
+    END IF;
 
     UPDATE public.products
     SET stock = stock - v_qty, updated_at = now()
     WHERE id = v_product_id;
   END LOOP;
+
+  IF p_bundle_offer_key IS NOT NULL AND v_bundle_gift_id IS NOT NULL THEN
+    INSERT INTO public.order_items(
+      order_id, product_id, product_name, unit_price, quantity, line_total,
+      is_gift, promotion_code, gift_selected_at
+    )
+    VALUES(
+      v_order_id, v_bundle_gift_id, v_bundle_gift_name, 0, 1, 0,
+      true, 'BUNDLE_GIFT', now()
+    );
+
+    UPDATE public.products
+    SET stock = stock - 1, updated_at = now()
+    WHERE id = v_bundle_gift_id;
+  END IF;
 
   RETURN QUERY SELECT v_order_id, v_order_number, v_subtotal,
                        v_discount_amount, v_shipping, v_total;
@@ -304,58 +345,8 @@ EXCEPTION
 END;
 $function$;
 
--- Keep the current Edge Function's 9-argument payload compatible while retiring
--- the fixed-price 3/5/7 bundle RPC. The 8-argument function above is canonical.
-CREATE OR REPLACE FUNCTION public.place_cod_order(
-  p_customer_name text,
-  p_phone text,
-  p_city text,
-  p_address text,
-  p_notes text,
-  p_items jsonb,
-  p_idempotency_key text,
-  p_discount_code text,
-  p_bundle_offer_key text
-)
-RETURNS TABLE(
-  order_id uuid,
-  order_number bigint,
-  subtotal numeric,
-  discount_amount numeric,
-  shipping numeric,
-  total numeric
-)
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO ''
-SET statement_timeout TO '4s'
-AS $function$
-BEGIN
-  IF p_bundle_offer_key IS NOT NULL THEN
-    RAISE EXCEPTION 'Fixed bundle offers are no longer available. Select at least 3 tattoos.';
-  END IF;
 
-  RETURN QUERY
-  SELECT *
-  FROM public.place_cod_order(
-    p_customer_name,
-    p_phone,
-    p_city,
-    p_address,
-    p_notes,
-    p_items,
-    p_idempotency_key,
-    p_discount_code
-  );
-END;
-$function$;
-
-REVOKE ALL ON FUNCTION public.place_cod_order(text,text,text,text,text,jsonb,text,text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.place_cod_order(text,text,text,text,text,jsonb,text,text) TO service_role;
-REVOKE ALL ON FUNCTION public.place_cod_order(text,text,text,text,text,jsonb,text,text,text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.place_cod_order(text,text,text,text,text,jsonb,text,text,text) TO service_role;
-
--- Defense-in-depth shipping enforcement for any other trusted order writer.
+-- Enforce the flat nationwide delivery amount for any order writer.
 CREATE OR REPLACE FUNCTION public.tattooui_set_nationwide_shipping()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -374,8 +365,8 @@ BEFORE INSERT ON public.orders
 FOR EACH ROW
 EXECUTE FUNCTION public.tattooui_set_nationwide_shipping();
 
--- Validate the final order item rows at transaction commit, after the COD RPC
--- has inserted all lines. Quantities count as tattoo units, including repeats.
+-- A final database-level guard prevents orders with fewer than three tattoo
+-- units, even if a future storefront accidentally bypasses its own checks.
 CREATE OR REPLACE FUNCTION public.tattooui_require_three_tattoos()
 RETURNS trigger
 LANGUAGE plpgsql
