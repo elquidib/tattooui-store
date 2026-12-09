@@ -175,6 +175,18 @@ Deno.serve(async (req) => {
   }
 
   const result = Array.isArray(data) ? data[0] : data;
+  if (result?.order_id) {
+    const { data: savedOrder, error: savedOrderError } = await supabase
+      .from("orders")
+      .select("order_number, subtotal, discount_amount, shipping, total")
+      .eq("id", result.order_id)
+      .single();
+    if (savedOrderError) {
+      console.error("Could not read back persisted COD totals:", savedOrderError);
+      return json(req, { error: "Your order was created, but we could not confirm its final total. Please contact support before retrying." }, 500);
+    }
+    Object.assign(result, savedOrder);
+  }
   const metaToken = Deno.env.get("META_CAPI_ACCESS_TOKEN");
   const metaPixelId = Deno.env.get("META_PIXEL_ID") || "2334047827334740";
   const purchaseEventId = String(body.purchase_event_id || "").trim();
