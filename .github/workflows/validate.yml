@@ -278,6 +278,7 @@ jobs:
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204160000_scope_surprise_gift_to_collection.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209100000_minimum_three_tattoos_nationwide_delivery.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209120000_preserve_bundle_offers_minimum_three_flat_delivery.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209130000_restore_bundle_gift_rules_and_flat_shipping.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role; GRANT USAGE ON SCHEMA private TO service_role; GRANT ALL PRIVILEGES ON TABLE private.cod_rate_limits TO service_role;"
       - name: Verify offer seeds, public read security, atomic bundle COD, and legacy COD
         env:
