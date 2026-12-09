@@ -115,7 +115,7 @@ jobs:
             'const eligible=new Set((context.offer.products||[]).map(p=>String(p.id)))',
             'if(bundleCheckoutActive)return',
             'p_bundle_offer_key:bundleCheckoutActive?String(bundleCheckoutOffer.offer_key):null',
-            'FREE GIFT',
+            'FREE × 1',
             'checkout-gift-item',
             'هدية مجانية مفاجأة',
             'Surprise Free Gift',
