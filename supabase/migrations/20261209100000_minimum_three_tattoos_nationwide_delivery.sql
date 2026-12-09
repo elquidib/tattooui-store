@@ -407,3 +407,5 @@ EXECUTE FUNCTION public.tattooui_require_three_tattoos();
 
 REVOKE ALL ON FUNCTION public.tattooui_set_nationwide_shipping() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.tattooui_require_three_tattoos() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.tattooui_set_nationwide_shipping() TO service_role;
+GRANT EXECUTE ON FUNCTION public.tattooui_require_three_tattoos() TO service_role;
