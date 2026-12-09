@@ -86,6 +86,10 @@ jobs:
           required=[
             'function buyNow(id)',
             'function goCheckout()',
+            'function minOrderProgressMarkup(count,id)',
+            'cartCount()<3',
+            'id="cartCheckoutButton"',
+            'function cartShipping(subtotal=cartSubtotal()){return 10;}',
             'function goToSection(id)',
             'id="shop"',
             'id="faq"',
@@ -111,13 +115,11 @@ jobs:
             'const eligible=new Set((context.offer.products||[]).map(p=>String(p.id)))',
             'if(bundleCheckoutActive)return',
             'p_bundle_offer_key:bundleCheckoutActive?String(bundleCheckoutOffer.offer_key):null',
-            'function minOrderProgressMarkup(count,id)',
-            'function cartCount()',
-            'cartCount()<3',
-            'اختار 3 وشوم',
-            '10 DH delivery nationwide',
-            'function cartShipping(subtotal=cartSubtotal()){return 10;}',
-            'خاصك تختار 3 وشوم على الأقل',
+            'FREE GIFT',
+            'checkout-gift-item',
+            'هدية مجانية مفاجأة',
+            'Surprise Free Gift',
+            '/rest/v1/rpc/get_public_bundle_offer',
             'path.split("?")[0]==="/bundle"',
           ]
           for item in required:
@@ -275,74 +277,263 @@ jobs:
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204153000_bundle_gift_availability_check.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204160000_scope_surprise_gift_to_collection.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209100000_minimum_three_tattoos_nationwide_delivery.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209120000_preserve_bundle_offers_minimum_three_flat_delivery.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role; GRANT USAGE ON SCHEMA private TO service_role; GRANT ALL PRIVILEGES ON TABLE private.cod_rate_limits TO service_role;"
-      - name: Verify minimum-three COD and nationwide 10 DH delivery
+      - name: Verify offer seeds, public read security, atomic bundle COD, and legacy COD
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE offer_count integer;
+          BEGIN
+            SELECT count(*) INTO offer_count FROM public.bundle_offers;
+            IF offer_count <> 3 THEN RAISE EXCEPTION 'Expected 3 seeded offers, found %', offer_count; END IF;
+            IF EXISTS (SELECT 1 FROM public.bundle_offers WHERE is_active) THEN RAISE EXCEPTION 'Seed offers must start disabled'; END IF;
+            IF (SELECT fixed_price FROM public.bundle_offers WHERE offer_key='3') <> 139 THEN RAISE EXCEPTION '3-pack price mismatch'; END IF;
+            IF (SELECT fixed_price FROM public.bundle_offers WHERE offer_key='5') <> 159 THEN RAISE EXCEPTION '5-pack price mismatch'; END IF;
+            IF (SELECT fixed_price FROM public.bundle_offers WHERE offer_key='7') <> 199 THEN RAISE EXCEPTION '7-pack price mismatch'; END IF;
+            IF has_table_privilege('anon','public.bundle_offers','SELECT') THEN RAISE EXCEPTION 'Anonymous direct table reads must be denied'; END IF;
+            IF NOT has_function_privilege('anon','public.get_public_bundle_offer(text)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous offer RPC access missing'; END IF;
+            IF position('gift_pc.collection_id = v_bundle_gift_collection_id' in pg_get_functiondef('public.place_cod_order(text,text,text,text,text,jsonb,text,text,text)'::regprocedure)) = 0 THEN RAISE EXCEPTION 'Surprise gift must be selected from the configured gift collection'; END IF;
+            IF position('gift_tag' in pg_get_functiondef('public.place_cod_order(text,text,text,text,text,jsonb,text,text,text)'::regprocedure)) = 0 THEN RAISE EXCEPTION 'Multi-piece sets must be excluded from surprise gifts'; END IF;
+            IF NOT has_function_privilege('service_role','public.place_cod_order(text,text,text,text,text,jsonb,text,text,text)','EXECUTE') THEN RAISE EXCEPTION 'Service role bundle COD access missing'; END IF;
+            IF NOT has_table_privilege('authenticated','public.bundle_offers','UPDATE') THEN RAISE EXCEPTION 'Admin bundle offer grant missing'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename='bundle_offers' AND policyname='admin manage bundle offers') THEN RAISE EXCEPTION 'Admin bundle offer policy missing'; END IF;
+          END $$;
+          INSERT INTO public.collections(id,name,status) VALUES ('00000000-0000-0000-0000-000000000099','Gift Pool','active');
+          ALTER TABLE public.products DISABLE TRIGGER sync_active_products_to_bundle_offers;
           INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags) VALUES
-            ('00000000-0000-0000-0000-000000000010','Minimum Test Tattoo 1',29,5,'active',10,ARRAY[]::text[],ARRAY['tattoo']),
-            ('00000000-0000-0000-0000-000000000011','Minimum Test Tattoo 2',35,5,'active',11,ARRAY[]::text[],ARRAY['tattoo']),
-            ('00000000-0000-0000-0000-000000000012','Minimum Test Tattoo 3',35,5,'active',12,ARRAY[]::text[],ARRAY['tattoo']);
+            ('00000000-0000-0000-0000-000000000001','Tattoo 1',99,10,'active',1,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000002','Tattoo 2',99,10,'active',2,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000003','Tattoo 3',99,10,'active',3,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000004','Tattoo 4',99,10,'active',4,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000005','Tattoo 5',99,10,'active',5,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000006','Gift Tattoo',99,10,'active',6,ARRAY[]::text[],ARRAY['gift']),
+            ('00000000-0000-0000-0000-000000000007','Tattoo 7',99,10,'active',7,ARRAY[]::text[],ARRAY['tattoo']),
+            ('00000000-0000-0000-0000-000000000008','Gift Tattoo 2',99,10,'active',8,ARRAY[]::text[],ARRAY['gift']);
+          INSERT INTO public.bundle_offer_products(offer_id,product_id)
+            SELECT o.id,p.id FROM public.bundle_offers o CROSS JOIN public.products p
+            WHERE o.offer_key='5' AND p.id IN (
+              '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',
+              '00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004',
+              '00000000-0000-0000-0000-000000000005'
+            );
+          INSERT INTO public.product_collections(product_id,collection_id)
+            VALUES
+              ('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000099'),
+              ('00000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000099');
+          INSERT INTO public.bundle_offer_products(offer_id,product_id)
+            SELECT o.id,p.id FROM public.bundle_offers o CROSS JOIN public.products p
+            WHERE o.offer_key='3' AND p.id IN (
+              '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',
+              '00000000-0000-0000-0000-000000000003'
+            );
+          INSERT INTO public.bundle_offer_products(offer_id,product_id)
+            SELECT o.id,p.id FROM public.bundle_offers o CROSS JOIN public.products p
+            WHERE o.offer_key='7' AND p.id IN (
+              '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',
+              '00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004',
+              '00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000006',
+              '00000000-0000-0000-0000-000000000007'
+            );
+
+          UPDATE public.bundle_offers SET is_active=true,gift_collection_id='00000000-0000-0000-0000-000000000099' WHERE offer_key IN ('3','5','7');
+          SET ROLE anon;
+          DO $$
+          DECLARE payload jsonb;
+          BEGIN
+            payload := public.get_public_bundle_offer('5');
+            IF payload IS NULL THEN RAISE EXCEPTION 'Active offer lookup returned null'; END IF;
+            IF payload->>'offer_key' <> '5' OR (payload->>'fixed_price')::numeric <> 159 THEN RAISE EXCEPTION 'Offer payload mismatch'; END IF;
+            IF jsonb_array_length(payload->'products') <> 5 THEN RAISE EXCEPTION 'Expected 5 eligible tattoos'; END IF;
+            IF payload->'gift_collection'->>'name' <> 'Gift Pool' THEN RAISE EXCEPTION 'Gift collection missing'; END IF;
+            IF public.get_public_bundle_offer('missing') IS NOT NULL THEN RAISE EXCEPTION 'Unknown offer must return null'; END IF;
+          END $$;
+          RESET ROLE;
+          UPDATE public.products SET stock=0 WHERE id IN ('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000008');
+          DO $giftstock$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Offer must be hidden when its gift is out of stock'; END IF; END $giftstock$;
+          UPDATE public.products SET stock=10 WHERE id IN ('00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000008');
+          UPDATE public.collections SET status='inactive' WHERE id='00000000-0000-0000-0000-000000000099';
+          DO $giftcollection$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Offer must be hidden when its gift collection is inactive'; END IF; END $giftcollection$;
+          UPDATE public.collections SET status='active' WHERE id='00000000-0000-0000-0000-000000000099';
+          UPDATE public.products SET stock=0 WHERE id='00000000-0000-0000-0000-000000000001';
+          DO $eligiblecount$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Offer must be hidden when too few eligible tattoos are in stock'; END IF; END $eligiblecount$;
+          UPDATE public.products SET stock=10 WHERE id='00000000-0000-0000-0000-000000000001';
           SET ROLE service_role;
-          DO $minimumthree$
+          DO $bundleorder$
+          DECLARE
+            v_order_id uuid;
+            v_subtotal numeric;
+            v_shipping numeric;
+            v_total numeric;
+            v_offer_id uuid;
+            v_item_sum numeric;
+            v_selected_count integer;
+            v_gift_count integer;
+          BEGIN
+            SELECT x.order_id,x.subtotal,x.shipping,x.total
+            INTO v_order_id,v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Bundle Customer','0612345678','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000005","quantity":1}]'::jsonb,
+              'bundle-test-idempotency-key-0001',NULL,'5'
+            ) x;
+            IF v_subtotal <> 159 OR v_shipping <> 10 OR v_total <> 169 THEN RAISE EXCEPTION 'Bundle price/shipping mismatch: %, %, %',v_subtotal,v_shipping,v_total; END IF;
+            SELECT bundle_offer_id INTO v_offer_id FROM public.orders WHERE id=v_order_id;
+            IF v_offer_id IS NULL THEN RAISE EXCEPTION 'Bundle attribution missing'; END IF;
+            SELECT coalesce(sum(line_total),0),count(*) FILTER (WHERE NOT is_gift),count(*) FILTER (WHERE is_gift)
+              INTO v_item_sum,v_selected_count,v_gift_count FROM public.order_items WHERE order_id=v_order_id;
+            IF v_item_sum <> 159 OR v_selected_count <> 5 OR v_gift_count <> 1 THEN RAISE EXCEPTION 'Bundle line items/gift mismatch'; END IF;
+            IF (SELECT stock FROM public.products WHERE id='00000000-0000-0000-0000-000000000001') <> 9 THEN RAISE EXCEPTION 'Selected tattoo stock not deducted'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM public.order_items i JOIN public.products p ON p.id=i.product_id WHERE i.order_id=v_order_id AND i.is_gift AND p.stock=9) THEN RAISE EXCEPTION 'Gift stock not deducted'; END IF;
+            PERFORM * FROM public.place_cod_order(
+              'Bundle Customer','0612345678','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000005","quantity":1}]'::jsonb,
+              'bundle-test-idempotency-key-0001',NULL,'5'
+            );
+            IF (SELECT count(*) FROM public.orders WHERE idempotency_key='bundle-test-idempotency-key-0001') <> 1 THEN RAISE EXCEPTION 'Bundle idempotency failed'; END IF;
+            IF (SELECT stock FROM public.products WHERE id='00000000-0000-0000-0000-000000000001') <> 9 THEN RAISE EXCEPTION 'Duplicate request deducted stock twice'; END IF;
+          END $bundleorder$;
+          DO $bundleprice$
+          DECLARE
+            v_order_id uuid;
+            v_subtotal numeric;
+            v_shipping numeric;
+            v_total numeric;
+            v_line_sum numeric;
+          BEGIN
+            SELECT x.order_id,x.subtotal,x.shipping,x.total INTO v_order_id,v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Three Pack Customer','0612345679','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1}]'::jsonb,
+              'bundle-three-idempotency-key-0001',NULL,'3'
+            ) x;
+            SELECT coalesce(sum(line_total),0) INTO v_line_sum FROM public.order_items WHERE order_id=v_order_id;
+            IF v_subtotal <> 139 OR v_shipping <> 10 OR v_total <> 149 OR v_line_sum <> 139 THEN
+              RAISE EXCEPTION '3-pack price/delivery mismatch: %, %, %, %',v_subtotal,v_shipping,v_total,v_line_sum;
+            END IF;
+
+            SELECT x.order_id,x.subtotal,x.shipping,x.total INTO v_order_id,v_subtotal,v_shipping,v_total
+            FROM public.place_cod_order(
+              'Seven Pack Customer','0612345680','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000005","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000006","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000007","quantity":1}]'::jsonb,
+              'bundle-seven-idempotency-key-0001',NULL,'7'
+            ) x;
+            SELECT coalesce(sum(line_total),0) INTO v_line_sum FROM public.order_items WHERE order_id=v_order_id;
+            IF v_subtotal <> 199 OR v_shipping <> 10 OR v_total <> 209 OR v_line_sum <> 199 THEN
+              RAISE EXCEPTION '7-pack price allocation mismatch: %, %, %, %',v_subtotal,v_shipping,v_total,v_line_sum;
+            END IF;
+          END $bundleprice$;
+          DO $invalidcount$
+          BEGIN
+            BEGIN
+              PERFORM * FROM public.place_cod_order(
+                'Invalid Bundle','0712345678','Agadir','Test address',NULL,
+                '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000004","quantity":1}]'::jsonb,
+                'bundle-invalid-count-key-0001',NULL,'5'
+              );
+              RAISE EXCEPTION 'Expected bundle count validation to reject four tattoos';
+            EXCEPTION WHEN OTHERS THEN
+              IF SQLERRM NOT LIKE 'Please select exactly 5%' THEN RAISE; END IF;
+            END;
+          END $invalidcount$;
+          RESET ROLE;
+          SET ROLE service_role;
+          DO $normaldelivery$
           DECLARE v_subtotal numeric; v_shipping numeric; v_total numeric;
           BEGIN
             SELECT x.subtotal,x.shipping,x.total INTO v_subtotal,v_shipping,v_total
             FROM public.place_cod_order(
-              'Minimum Three Test','0712345680','Agadir','Test address',NULL,
-              '[{"product_id":"00000000-0000-0000-0000-000000000010","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000011","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000012","quantity":1}]'::jsonb,
-              'minimum-three-order-key-0001',NULL,NULL
+              'Regular Three Tattoos','0712345677','Agadir','Test address',NULL,
+              '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000003","quantity":1}]'::jsonb,
+              'regular-three-tattoos-key-0001',NULL
             ) x;
-            IF v_subtotal <> 99 OR v_shipping <> 10 OR v_total <> 109 THEN
-              RAISE EXCEPTION 'Expected 99 DH subtotal + 10 DH nationwide delivery = 109 DH; got %, %, %',v_subtotal,v_shipping,v_total;
+            IF v_subtotal <> 297 OR v_shipping <> 10 OR v_total <> 307 THEN
+              RAISE EXCEPTION 'Three-tattoo normal checkout should charge flat 10 DH: %, %, %',v_subtotal,v_shipping,v_total;
             END IF;
-          END $minimumthree$;
-          DO $rejecttwo$
-          BEGIN
             BEGIN
               PERFORM * FROM public.place_cod_order(
-                'Minimum Two Test','0712345681','Agadir','Test address',NULL,
-                '[{"product_id":"00000000-0000-0000-0000-000000000010","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000011","quantity":1}]'::jsonb,
-                'minimum-two-order-key-0001',NULL,NULL
+                'Regular Two Tattoos','0712345678','Agadir','Test address',NULL,
+                '[{"product_id":"00000000-0000-0000-0000-000000000001","quantity":1},{"product_id":"00000000-0000-0000-0000-000000000002","quantity":1}]'::jsonb,
+                'regular-two-tattoos-key-0001',NULL
               );
-              RAISE EXCEPTION 'Expected two tattoos to be rejected';
+              RAISE EXCEPTION 'Two-tattoo normal checkout should be rejected';
             EXCEPTION WHEN OTHERS THEN
               IF SQLERRM NOT LIKE 'Please select at least 3 tattoos%' THEN RAISE; END IF;
             END;
-          END $rejecttwo$;
-          DO $repeatqty$
-          DECLARE v_subtotal numeric; v_shipping numeric; v_total numeric;
-          BEGIN
-            SELECT x.subtotal,x.shipping,x.total INTO v_subtotal,v_shipping,v_total
-            FROM public.place_cod_order(
-              'Repeat Quantity Test','0712345682','Casablanca','Test address',NULL,
-              '[{"product_id":"00000000-0000-0000-0000-000000000010","quantity":3}]'::jsonb,
-              'minimum-three-repeat-key-0001',NULL,NULL
-            ) x;
-            IF v_subtotal <> 87 OR v_shipping <> 10 OR v_total <> 97 THEN
-              RAISE EXCEPTION 'Three units of one design should pass and pay 10 DH delivery; got %, %, %',v_subtotal,v_shipping,v_total;
-            END IF;
-          END $repeatqty$;
-          DO $retirebundle$
-          BEGIN
-            BEGIN
-              PERFORM * FROM public.place_cod_order(
-                'Old Bundle Test','0712345683','Agadir','Test address',NULL,
-                '[{"product_id":"00000000-0000-0000-0000-000000000010","quantity":3}]'::jsonb,
-                'old-bundle-retired-key-0001',NULL,'3'
-              );
-              RAISE EXCEPTION 'Expected fixed-price bundle checkout to be retired';
-            EXCEPTION WHEN OTHERS THEN
-              IF SQLERRM NOT LIKE 'Fixed bundle offers are no longer available%' THEN RAISE; END IF;
-            END;
-          END $retirebundle$;
-          RESET ROLE;
-          DO $shippingconfig$
+          END $normaldelivery$;
+          DO $flatshipping$
           BEGIN
             IF (SELECT shipping_fee FROM public.site_settings WHERE id=true) <> 10 THEN
-              RAISE EXCEPTION 'Site settings must show 10 DH nationwide delivery';
+              RAISE EXCEPTION 'Nationwide delivery setting must be 10 DH';
             END IF;
-          END $shippingconfig$;
+          END $flatshipping$;
+          RESET ROLE;
+          UPDATE public.bundle_offers SET is_active=false WHERE offer_key='5';
+          DO $$ BEGIN IF public.get_public_bundle_offer('5') IS NOT NULL THEN RAISE EXCEPTION 'Inactive offer must not be public'; END IF; END $$;
+          SET ROLE authenticated;
+          SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000a1',false);
+          DO $$
+          DECLARE v_offer_id uuid; v_count integer;
+          BEGIN
+            SELECT count(*) INTO v_count FROM public.bundle_offers;
+            IF v_count <> 3 THEN RAISE EXCEPTION 'Admin cannot read bundle offers'; END IF;
+            INSERT INTO public.bundle_offers(offer_key,title,required_item_count,fixed_price,gift_mode,is_active)
+              VALUES('admin-ci-test','Admin test',1,50,'none',false) RETURNING id INTO v_offer_id;
+            INSERT INTO public.bundle_offer_products(offer_id,product_id,is_enabled)
+              VALUES(v_offer_id,'00000000-0000-0000-0000-000000000001',true);
+            UPDATE public.bundle_offers SET title='Admin test updated' WHERE id=v_offer_id;
+          END $$;
+          RESET ROLE;
+          SET ROLE authenticated;
+          SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',false);
+          DO $$
+          DECLARE v_count integer;
+          BEGIN
+            SELECT count(*) INTO v_count FROM public.bundle_offers;
+            IF v_count <> 0 THEN RAISE EXCEPTION 'Non-admin can read bundle offers'; END IF;
+            BEGIN
+              INSERT INTO public.bundle_offers(offer_key,title,required_item_count,fixed_price,gift_mode,is_active)
+                VALUES('non-admin-ci-test','Forbidden',1,50,'none',false);
+              RAISE EXCEPTION 'Non-admin insert unexpectedly succeeded';
+            EXCEPTION WHEN insufficient_privilege THEN
+              NULL;
+            END;
+          END $$;
+          RESET ROLE;
+          ALTER TABLE public.products ENABLE TRIGGER sync_active_products_to_bundle_offers;
+          -- A live product that starts out of stock must enter all bundle tiers when restocked.
+          INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags)
+          VALUES ('00000000-0000-0000-0000-000000000009','Restock Sync Tattoo',99,0,'inactive',9,ARRAY[]::text[],ARRAY['tattoo']);
+          UPDATE public.products SET status='active' WHERE id='00000000-0000-0000-0000-000000000009';
+          DO $restockinactive$
+          BEGIN
+            IF EXISTS (SELECT 1 FROM public.bundle_offer_products ep
+              JOIN public.products p ON p.id=ep.product_id
+              WHERE p.id='00000000-0000-0000-0000-000000000009') THEN
+              RAISE EXCEPTION 'Out-of-stock product must not be added to bundle tiers yet';
+            END IF;
+          END $restockinactive$;
+          UPDATE public.products SET stock=5 WHERE id='00000000-0000-0000-0000-000000000009';
+          DO $restockactive$
+          DECLARE v_count integer;
+          BEGIN
+            SELECT count(*) INTO v_count FROM public.bundle_offer_products ep
+            JOIN public.bundle_offers o ON o.id=ep.offer_id
+            WHERE ep.product_id='00000000-0000-0000-0000-000000000009' AND ep.is_enabled AND o.offer_key IN ('3','5','7');
+            IF v_count <> 3 THEN RAISE EXCEPTION 'Restocked live product must be enabled in all 3 bundle tiers; found %',v_count; END IF;
+          END $restockactive$;
+          UPDATE public.products SET stock=0 WHERE id='00000000-0000-0000-0000-000000000009';
+          UPDATE public.products SET stock=5 WHERE id='00000000-0000-0000-0000-000000000009';
+          DO $restockagain$
+          DECLARE v_count integer;
+          BEGIN
+            SELECT count(*) INTO v_count FROM public.bundle_offer_products ep
+            JOIN public.bundle_offers o ON o.id=ep.offer_id
+            WHERE ep.product_id='00000000-0000-0000-0000-000000000009' AND ep.is_enabled AND o.offer_key IN ('3','5','7');
+            IF v_count <> 3 THEN RAISE EXCEPTION 'Repeated restock must preserve bundle eligibility; found %',v_count; END IF;
+          END $restockagain$;
+          RESET ROLE;
           SQL
+
