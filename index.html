@@ -909,7 +909,7 @@ function deliveryMarkup(subtotal,elementId="cart-shipping"){
   return '<span id="'+elementId+'" class="delivery-value">'+cartMoney(shipping)+'</span>';
 }
 function minOrderProgressMarkup(count,id){const current=Math.max(0,Number(count)||0),remaining=Math.max(0,3-current),progress=Math.min(100,Math.round(current/3*100));const message=remaining===0?"ممتاز! تقدر تكمل الطلب الآن":"اختار "+remaining+" وشوم إضافية باش تكمل الطلب";return '<div class="minimum-order-progress" id="'+id+'" role="status" aria-live="polite" dir="rtl"><div class="minimum-order-copy"><span>'+message+'</span><b>'+current+'/3</b></div><div class="minimum-order-track" aria-hidden="true"><span style="width:'+progress+'%"></span></div></div>'}
-function renderCart(){const box=document.getElementById("cartItems");if(!box)return;const savedScroll=box.scrollTop;const validCart=cart.filter(r=>products.some(p=>p.id===r.id&&p.status!=="inactive"));if(validCart.length!==cart.length){cart=validCart;if(!bundleCheckoutActive)localStorage.setItem("tattooui-cart",JSON.stringify(cart));updateBadge()}if(!cart.length){box.innerHTML='<div class="empty" dir="rtl">السلة ديالك فارغة.<br><br><button class="btn" onclick="closeCart();home()">اكتشف الوشوم</button></div>';document.getElementById("cartSubtotal").textContent=cartMoney(0);const cartShippingEl=document.getElementById("cart-shipping");if(cartShippingEl)cartShippingEl.outerHTML=deliveryMarkup(0,"cart-shipping");const cartDeliveryLabel=document.getElementById("cartDeliveryLabel");if(cartDeliveryLabel)cartDeliveryLabel.textContent=deliveryLabels().delivery;const nudge=document.getElementById("cartMinimumNotice");if(nudge)nudge.innerHTML="";const checkoutButton=document.getElementById("cartCheckoutButton");if(checkoutButton){checkoutButton.disabled=true;checkoutButton.textContent="اختار 3 وشوم للمتابعة"}return}let total=0;box.innerHTML=cart.map(r=>{const p=products.find(x=>x.id===r.id);if(!p)return "";total+=p.price*r.qty;return `<div class="cart-item"><img src="${fastProductImage(p.images[0]?.src)}" alt="${esc(p.name)}"><div><h4>${esc(p.name)}</h4><p>${cartMoney(p.price)} للقطعة</p><div class="mini-qty"><button type="button" class="mini-qty-btn" aria-label="تقليل الكمية" onclick="event.stopPropagation();updateCartQty(${p.id},-1)">−</button><span class="mini-qty-count">${r.qty} قطع</span><button type="button" class="mini-qty-btn" aria-label="زيادة الكمية" onclick="event.stopPropagation();updateCartQty(${p.id},1)">+</button><button type="button" class="remove" aria-label="حذف المنتج" title="حذف المنتج" onclick="event.stopPropagation();removeFromCart(${p.id})">×</button></div></div><b>${cartMoney(p.price*r.qty)}</b></div>`}).join("");document.getElementById("cartSubtotal").textContent=cartMoney(total);const cartShippingEl=document.getElementById("cart-shipping");if(cartShippingEl)cartShippingEl.outerHTML=deliveryMarkup(total,"cart-shipping");const cartDeliveryLabel=document.getElementById("cartDeliveryLabel");if(cartDeliveryLabel)cartDeliveryLabel.textContent=deliveryLabels().delivery;const nudge=document.getElementById("cartMinimumNotice");if(nudge)nudge.innerHTML=minOrderProgressMarkup(cartCount(),"cart-minimum-progress");const checkoutButton=document.getElementById("cartCheckoutButton");if(checkoutButton){checkoutButton.disabled=cartCount()<3;checkoutButton.textContent=cartCount()<3?"اختار "+(3-cartCount())+" وشوم إضافية للمتابعة":"متابعة إتمام الطلب"}box.scrollTop=savedScroll}
+function renderCart(){const box=document.getElementById("cartItems");if(!box)return;const savedScroll=box.scrollTop;const validCart=cart.filter(r=>products.some(p=>p.id===r.id&&p.status!=="inactive"));if(validCart.length!==cart.length){cart=validCart;if(!bundleCheckoutActive)localStorage.setItem("tattooui-cart",JSON.stringify(cart));updateBadge()}const cartDesignCount=cart.length;box.classList.remove("cart-count-1","cart-count-2","cart-count-3-4","cart-count-5plus");box.classList.add(cartDesignCount===1?"cart-count-1":cartDesignCount===2?"cart-count-2":cartDesignCount<=4?"cart-count-3-4":"cart-count-5plus");if(!cart.length){box.innerHTML='<div class="empty" dir="rtl">السلة ديالك فارغة.<br><br><button class="btn" onclick="closeCart();home()">اكتشف الوشوم</button></div>';document.getElementById("cartSubtotal").textContent=cartMoney(0);const cartShippingEl=document.getElementById("cart-shipping");if(cartShippingEl)cartShippingEl.outerHTML=deliveryMarkup(0,"cart-shipping");const cartDeliveryLabel=document.getElementById("cartDeliveryLabel");if(cartDeliveryLabel)cartDeliveryLabel.textContent=deliveryLabels().delivery;const nudge=document.getElementById("cartMinimumNotice");if(nudge)nudge.innerHTML="";const checkoutButton=document.getElementById("cartCheckoutButton");if(checkoutButton){checkoutButton.disabled=true;checkoutButton.textContent="اختار 3 وشوم للمتابعة"}return}let total=0;box.innerHTML=cart.map(r=>{const p=products.find(x=>x.id===r.id);if(!p)return "";total+=p.price*r.qty;return `<div class="cart-item"><img src="${fastProductImage(p.images[0]?.src)}" alt="${esc(p.name)}"><div><h4>${esc(p.name)}</h4><p>${cartMoney(p.price)} للقطعة</p><div class="mini-qty"><button type="button" class="mini-qty-btn" aria-label="تقليل الكمية" onclick="event.stopPropagation();updateCartQty(${p.id},-1)">−</button><span class="mini-qty-count">${r.qty} قطع</span><button type="button" class="mini-qty-btn" aria-label="زيادة الكمية" onclick="event.stopPropagation();updateCartQty(${p.id},1)">+</button><button type="button" class="remove" aria-label="حذف المنتج" title="حذف المنتج" onclick="event.stopPropagation();removeFromCart(${p.id})">×</button></div></div><b>${cartMoney(p.price*r.qty)}</b></div>`}).join("");document.getElementById("cartSubtotal").textContent=cartMoney(total);const cartShippingEl=document.getElementById("cart-shipping");if(cartShippingEl)cartShippingEl.outerHTML=deliveryMarkup(total,"cart-shipping");const cartDeliveryLabel=document.getElementById("cartDeliveryLabel");if(cartDeliveryLabel)cartDeliveryLabel.textContent=deliveryLabels().delivery;const nudge=document.getElementById("cartMinimumNotice");if(nudge)nudge.innerHTML=minOrderProgressMarkup(cartCount(),"cart-minimum-progress");const checkoutButton=document.getElementById("cartCheckoutButton");if(checkoutButton){checkoutButton.disabled=cartCount()<3;checkoutButton.textContent=cartCount()<3?"اختار "+(3-cartCount())+" وشوم إضافية للمتابعة":"متابعة إتمام الطلب"}box.scrollTop=savedScroll}
 function buyNow(id){const added=addToCart(id,getProductQty());if(added)openCart();return added;}
 function goCheckout(){if(!cart.length){toast("السلة ديالك فارغة");return false}if(!bundleCheckoutActive&&cartCount()<3){toast("خاصك تختار 3 وشوم على الأقل قبل إتمام الطلب");return false}const subtotal=cartSubtotal();metaTrack("InitiateCheckout",{content_ids:cart.map(item=>{const p=products.find(x=>x.id===item.id);return String(p?.dbId||p?.id||"")}).filter(Boolean),content_type:"product",num_items:cart.reduce((sum,item)=>sum+Number(item.qty||0),0),value:subtotal+cartShipping(subtotal),currency:"MAD"});closeCart();closeMobileMenu();history.replaceState(null,"","#/checkout");resetTurnstile();render();window.scrollTo(0,0);setTimeout(renderTurnstile,120);return true}
 function checkoutView(){
@@ -1199,6 +1199,70 @@ function updateSEO(){
 
 
 
+
+<style id="tattooui-adaptive-cart-grid">
+/* Adaptive cart gallery: keep every selected tattoo visible in a clear, ordered grid. */
+.cart-items{min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
+.cart-items.cart-count-1{display:flex;flex-direction:column;justify-content:flex-start}
+.cart-items.cart-count-1 .cart-item{width:100%;grid-template-columns:clamp(104px,30vw,148px) minmax(0,1fr) auto;gap:14px;padding:20px 0;align-items:center}
+.cart-items.cart-count-1 .cart-item img{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover}
+.cart-items.cart-count-1 .cart-item h4{font-size:clamp(20px,5vw,26px)}
+.cart-items.cart-count-1 .cart-item p{font-size:14px}
+.cart-items.cart-count-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px;padding:14px 16px}
+.cart-items.cart-count-2 .cart-item,
+.cart-items.cart-count-3-4 .cart-item,
+.cart-items.cart-count-5plus .cart-item{min-width:0;display:grid;grid-template-columns:clamp(48px,14vw,66px) minmax(0,1fr);grid-template-areas:"image info" "image controls" "total total";align-content:start;align-items:center;gap:5px 9px;padding:10px 8px;border:1px solid #ddd7cd;background:rgba(255,255,255,.48);border-radius:10px}
+.cart-items.cart-count-2 .cart-item img,
+.cart-items.cart-count-3-4 .cart-item img,
+.cart-items.cart-count-5plus .cart-item img{grid-area:image;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:5px}
+.cart-items.cart-count-2 .cart-item>div,
+.cart-items.cart-count-3-4 .cart-item>div,
+.cart-items.cart-count-5plus .cart-item>div{grid-area:info;min-width:0}
+.cart-items.cart-count-2 .cart-item h4,
+.cart-items.cart-count-3-4 .cart-item h4,
+.cart-items.cart-count-5plus .cart-item h4{font-size:clamp(12px,3.2vw,15px);line-height:1.15;overflow-wrap:anywhere;margin:0 0 3px}
+.cart-items.cart-count-2 .cart-item p,
+.cart-items.cart-count-3-4 .cart-item p,
+.cart-items.cart-count-5plus .cart-item p{font-size:10px;line-height:1.25}
+.cart-items.cart-count-2 .cart-item .mini-qty,
+.cart-items.cart-count-3-4 .cart-item .mini-qty,
+.cart-items.cart-count-5plus .cart-item .mini-qty{grid-area:controls;display:flex;gap:4px;align-items:center;justify-content:flex-start;flex-wrap:wrap;margin:0;min-width:0}
+.cart-items.cart-count-2 .cart-item .mini-qty button,
+.cart-items.cart-count-3-4 .cart-item .mini-qty button,
+.cart-items.cart-count-5plus .cart-item .mini-qty button{width:25px;min-width:25px;height:25px;min-height:25px;flex:0 0 25px;font-size:14px}
+.cart-items.cart-count-2 .cart-item .mini-qty .remove,
+.cart-items.cart-count-3-4 .cart-item .mini-qty .remove,
+.cart-items.cart-count-5plus .cart-item .mini-qty .remove{width:27px!important;min-width:27px!important;max-width:27px!important;height:27px!important;min-height:27px!important;max-height:27px!important;flex:0 0 27px!important;font-size:18px!important}
+.cart-items.cart-count-2 .cart-item .mini-qty-count,
+.cart-items.cart-count-3-4 .cart-item .mini-qty-count,
+.cart-items.cart-count-5plus .cart-item .mini-qty-count{font-size:10px;white-space:nowrap}
+.cart-items.cart-count-2 .cart-item>b,
+.cart-items.cart-count-3-4 .cart-item>b,
+.cart-items.cart-count-5plus .cart-item>b{grid-area:total;font-size:12px;line-height:1.2;padding-top:4px;border-top:1px solid #e3ded5}
+.cart-items.cart-count-3-4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:9px;padding:12px 14px}
+.cart-items.cart-count-3-4 .cart-item{grid-template-columns:clamp(42px,12vw,58px) minmax(0,1fr);gap:4px 7px;padding:8px 6px}
+.cart-items.cart-count-3-4 .cart-item .mini-qty{gap:3px}
+.cart-items.cart-count-3-4 .cart-item .mini-qty button{width:23px;min-width:23px;height:23px;min-height:23px;flex-basis:23px}
+.cart-items.cart-count-3-4 .cart-item .mini-qty .remove{width:24px!important;min-width:24px!important;max-width:24px!important;height:24px!important;min-height:24px!important;max-height:24px!important;flex-basis:24px!important}
+.cart-items.cart-count-5plus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:6px;padding:8px 10px}
+.cart-items.cart-count-5plus .cart-item{grid-template-columns:clamp(36px,10vw,48px) minmax(0,1fr);gap:3px 6px;padding:6px 5px;border-radius:7px}
+.cart-items.cart-count-5plus .cart-item h4{font-size:11px;line-height:1.1}
+.cart-items.cart-count-5plus .cart-item p{font-size:9px}
+.cart-items.cart-count-5plus .cart-item .mini-qty{gap:2px}
+.cart-items.cart-count-5plus .cart-item .mini-qty button{width:21px;min-width:21px;height:21px;min-height:21px;flex-basis:21px;font-size:12px}
+.cart-items.cart-count-5plus .cart-item .mini-qty .remove{width:22px!important;min-width:22px!important;max-width:22px!important;height:22px!important;min-height:22px!important;max-height:22px!important;flex-basis:22px!important;font-size:15px!important}
+.cart-items.cart-count-5plus .cart-item .mini-qty-count{font-size:9px}
+.cart-items.cart-count-5plus .cart-item>b{font-size:10px}
+@media(max-width:380px){
+ .cart-items.cart-count-2,.cart-items.cart-count-3-4,.cart-items.cart-count-5plus{gap:5px;padding-inline:8px}
+ .cart-items.cart-count-2 .cart-item,.cart-items.cart-count-3-4 .cart-item,.cart-items.cart-count-5plus .cart-item{gap:4px;padding:6px 5px}
+ .cart-items.cart-count-5plus .cart-item{grid-template-columns:34px minmax(0,1fr)}
+}
+@media(min-width:700px){
+ .cart-items.cart-count-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cart-items.cart-count-3-4,.cart-items.cart-count-5plus{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
 </body>
 
 <style id="tattooui-bundle-mobile-clarity">
