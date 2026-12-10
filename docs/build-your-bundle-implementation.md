@@ -16,7 +16,7 @@
 - Products: loaded from the existing Supabase `products` catalog; products have stable database UUIDs and frontend identifiers.
 - Existing checkout: Turnstile, Moroccan phone validation, idempotency, and `place-cod-order` Edge Function calling the current COD RPC.
 - Existing COD RPC calculates normal product prices and handles stock/order writes. It must not be bypassed or replaced.
-- Current delivery configuration observed in production: 35 DH; free delivery at 160 DH.
+- Current delivery configuration: flat 10 DH nationwide for normal orders; bundle orders receive free delivery. There is no free-delivery threshold for normal orders.
 - Product groupings are represented through existing tags/collections, not a dedicated product-category column.
 
 ## Agreed offer configuration
