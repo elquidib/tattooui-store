@@ -248,7 +248,7 @@ jobs:
             subtotal numeric NOT NULL DEFAULT 0, discount_code text,
             discount_amount numeric NOT NULL DEFAULT 0, shipping numeric NOT NULL DEFAULT 0,
             total numeric NOT NULL DEFAULT 0, payment_method text NOT NULL DEFAULT 'cod',
-            status text NOT NULL DEFAULT 'new', idempotency_key text UNIQUE,
+            status text NOT NULL DEFAULT 'new', idempotency_key text UNIQUE, bundle_offer_key text,
             created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
           );
           CREATE TABLE public.order_items (
@@ -261,11 +261,12 @@ jobs:
           INSERT INTO public.site_settings(id,shipping_fee) VALUES(true,10);
           CREATE OR REPLACE FUNCTION public.staff_edit_order_full(p_order_id uuid, p_staff_id uuid, p_customer_name text, p_phone text, p_city text, p_address text, p_notes text, p_shipping numeric, p_items jsonb)
           RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER AS $stub$
-          DECLARE v_subtotal numeric := 200; v_shipping numeric;
+          DECLARE v_order public.orders%rowtype; v_shipping numeric;
           BEGIN
-           select case when v_subtotal>=160 then 0 else coalesce(shipping_fee,35) end
+           v_order.bundle_offer_key := CASE WHEN p_order_id='00000000-0000-0000-0000-000000000002' THEN 'bundle-test' ELSE NULL END;
+           select case when v_order.bundle_offer_key is not null then 0 else coalesce(shipping_fee,35) end
            into v_shipping from public.site_settings where id=true;
-           if v_shipping is null then v_shipping:=case when v_subtotal>=160 then 0 else 35 end; end if;
+           if v_shipping is null then v_shipping:=case when v_order.bundle_offer_key is not null then 0 else 35 end; end if;
            return jsonb_build_object('shipping',v_shipping);
           END;
           $stub$;
@@ -313,7 +314,8 @@ jobs:
             IF has_function_privilege('authenticated','public.get_public_bundle_offer(text)','EXECUTE') THEN RAISE EXCEPTION 'Authenticated role must not execute public bundle RPC'; END IF;
             IF (SELECT prosecdef FROM pg_proc WHERE oid='public.admin_import_delivery_results(jsonb)'::regprocedure) THEN RAISE EXCEPTION 'Admin delivery import must use invoker security'; END IF;
             IF position('v_subtotal>=160' in pg_get_functiondef('public.staff_edit_order_full(uuid,uuid,text,text,text,text,text,numeric,jsonb)'::regprocedure)) > 0 THEN RAISE EXCEPTION 'Staff edit must not apply a free-shipping threshold'; END IF;
-            IF (public.staff_edit_order_full('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-0000000000a1','Test Customer','0612345678','Agadir','Test address',NULL,10,'[]'::jsonb)->>'shipping')::numeric <> 10 THEN RAISE EXCEPTION 'Staff order edit must use flat 10 DH even above 160 DH'; END IF;
+            IF (public.staff_edit_order_full('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-0000000000a1','Test Customer','0612345678','Agadir','Test address',NULL,10,'[]'::jsonb)->>'shipping')::numeric <> 10 THEN RAISE EXCEPTION 'Staff normal order edit must use flat 10 DH'; END IF;
+            IF (public.staff_edit_order_full('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-0000000000a1','Test Customer','0612345678','Agadir','Test address',NULL,10,'[]'::jsonb)->>'shipping')::numeric <> 0 THEN RAISE EXCEPTION 'Staff bundle order edit must preserve free delivery'; END IF;
             IF (SELECT shipping_fee FROM public.site_settings WHERE id=true) <> 10 THEN RAISE EXCEPTION 'Nationwide shipping setting must be 10 DH'; END IF;
             IF (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='site_settings' AND column_name='shipping_fee') NOT LIKE '%10%' THEN RAISE EXCEPTION 'Shipping fee default must be 10 DH'; END IF;
             IF position('gift_pc.collection_id = v_bundle_gift_collection_id' in pg_get_functiondef('public.place_cod_order(text,text,text,text,text,jsonb,text,text,text)'::regprocedure)) = 0 THEN RAISE EXCEPTION 'Surprise gift must be selected from the configured gift collection'; END IF;
