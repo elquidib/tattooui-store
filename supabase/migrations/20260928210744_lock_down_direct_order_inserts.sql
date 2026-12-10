@@ -1,0 +1,1 @@
+drop policy if exists "public create orders" on public.orders; drop policy if exists "public create order items" on public.order_items;
