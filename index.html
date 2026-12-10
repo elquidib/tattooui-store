@@ -577,7 +577,7 @@ const TATTOOUI_TRANSLATIONS = {
   fr:{
     "Shop":"Boutique","Our story":"Notre histoire","Shop all":"Tout voir","FAQ":"FAQ","Contact":"Contact",
     "Search":"Rechercher","Cart":"Panier","Temporary tattoos · made for your mood":"Tatouages temporaires · faits pour votre mood",
-    "Make your mark.":"Faites votre marque.","Express yourself without the commitment. Discover temporary tattoos designed to make every look feel a little more yours.":"Exprimez votre style sans engagement. Découvrez des tatouages temporaires pensés pour rendre chaque look encore plus personnel.",
+    "Make your mark.":"Tatouages temporaires.","Temporary tattoos.":"Tatouages temporaires.","Change your style whenever you want.":"Changez de style, quand vous voulez.","Express yourself without the commitment. Discover temporary tattoos designed to make every look feel a little more yours.":"Exprimez votre style sans engagement. Découvrez des tatouages temporaires pensés pour rendre chaque look encore plus personnel.",
     "Shop the collection":"Découvrir la collection","Easy to apply":"Facile à appliquer","Simple, no appointment":"Simple, sans rendez-vous",
     "Easy to change":"Facile à changer","New style when you want":"Un nouveau style quand vous voulez","Cash on delivery":"Paiement à la livraison",
     "Order across Morocco":"Commandez partout au Maroc","Made for Morocco":"Pensé pour le Maroc","Delivery nationwide":"Livraison partout au Maroc",
@@ -622,7 +622,7 @@ const TATTOOUI_TRANSLATIONS = {
     "Add to cart":"أضف إلى السلة","Order now":"اطلب الآن",
     "Shop":"المتجر","Our story":"قصتنا","Shop all":"كل الوشوم","FAQ":"الأسئلة الشائعة","Contact":"تواصل معنا",
     "Search":"بحث","Cart":"السلة","Temporary tattoos · made for your mood":"وشوم مؤقتة · تناسب مزاجك",
-    "Make your mark.":"اصنع بصمتك.","Express yourself without the commitment. Discover temporary tattoos designed to make every look feel a little more yours.":"عبّر عن أسلوبك بدون التزام دائم. اكتشف وشوماً مؤقتة صُممت لتجعل كل إطلالة أكثر تميزاً.",
+    "Make your mark.":"وشوم مؤقتة.","Temporary tattoos.":"وشوم مؤقتة.","Change your style whenever you want.":"غيّر أسلوبك وقتما بغيت.","Express yourself without the commitment. Discover temporary tattoos designed to make every look feel a little more yours.":"عبّر عن أسلوبك بدون التزام دائم. اكتشف وشوماً مؤقتة صُممت لتجعل كل إطلالة أكثر تميزاً.",
     "Shop the collection":"اكتشف المجموعة","Easy to apply":"سهلة التطبيق","Simple, no appointment":"ببساطة، دون موعد",
     "Easy to change":"سهلة التغيير","New style when you want":"غيّر أسلوبك متى شئت","Cash on delivery":"الدفع عند الاستلام",
     "Order across Morocco":"اطلب من جميع أنحاء المغرب","Made for Morocco":"مصممة للمغرب","Delivery nationwide":"توصيل لجميع أنحاء المغرب",
@@ -820,7 +820,7 @@ const heroDesktop=String(siteSettings.hero_desktop_url||"").trim();
 const heroMobile=String(siteSettings.hero_mobile_url||heroDesktop).trim();
 const heroMedia=heroDesktop?'<div class="hero-media"><picture><source media="(max-width: 800px)" srcset="'+esc(fastSiteImage(heroMobile,760,1000,72))+'"><img src="'+esc(fastSiteImage(heroDesktop,1600,1200,74))+'" alt="Fashion portrait showcasing a temporary tattoo style" fetchpriority="high" loading="eager" decoding="async"></picture></div>':"";
 return `<div id="homeView" class="view active">${header()}
-<section class="hero ${heroDesktop?"has-image":""}">${heroMedia}<div class="hero-inner"><div class="eyebrow">Temporary tattoos · made for your mood</div><h1>${esc(siteSettings.hero_title||"Make your mark.")}</h1><p>${esc(siteSettings.hero_subtitle||"Express yourself without the commitment. Discover temporary tattoos designed to make every look feel a little more yours.")}</p><a class="btn light" href="#/" onclick="goToShop();return false">${esc(siteSettings.hero_button_text||"Shop the collection")}</a></div></section>
+<section class="hero ${heroDesktop?"has-image":""}">${heroMedia}<div class="hero-inner"><div class="eyebrow">TATTOOUI · MAROC</div><h1>${esc(translateString("Temporary tattoos."))}</h1><p>${esc(translateString("Change your style whenever you want."))}</p><a class="btn light" href="#/" onclick="goToShop();return false">${esc(siteSettings.hero_button_text||"Shop the collection")}</a></div></section>
 
 <section class="bundle-home-promo" dir="rtl" lang="ar" aria-labelledby="bundleHomeTitle">
   <div class="bundle-home-promo-inner">
