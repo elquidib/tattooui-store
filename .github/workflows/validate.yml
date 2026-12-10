@@ -294,7 +294,48 @@ jobs:
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150657_bundle_cod_checkout_20261203140000.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150700_bundle_admin_management_20261203150000.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203154940_bundle_quantity_selection.sql
+          # The production migration verifies the live catalog had 12 active products.
+          # Seed a disposable 12-product catalog and gift collection, then retire the fixtures
+          # after the migration so the isolated checkout tests can create their own smaller set.
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO public.collections(id,name,status)
+          VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbb001','Migration Gift Pool','active');
+          UPDATE public.bundle_offers
+          SET gift_collection_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbb001'
+          WHERE offer_key IN ('3','5','7');
+          INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags) VALUES
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa001','Migration Tattoo 1',99,10,'active',1001,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa002','Migration Tattoo 2',99,10,'active',1002,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa003','Migration Tattoo 3',99,10,'active',1003,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa004','Migration Tattoo 4',99,10,'active',1004,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa005','Migration Tattoo 5',99,10,'active',1005,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa006','Migration Tattoo 6',99,10,'active',1006,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa007','Migration Tattoo 7',99,10,'active',1007,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa008','Migration Tattoo 8',99,10,'active',1008,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa009','Migration Tattoo 9',99,10,'active',1009,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa010','Migration Tattoo 10',99,10,'active',1010,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa011','Migration Tattoo 11',99,10,'active',1011,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa012','Migration Tattoo 12',99,10,'active',1012,ARRAY[]::text[],ARRAY['tattoo']);
+          SQL
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204140006_bundle_include_all_active_products_20261204.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE public.products
+          SET status='inactive',stock=0
+          WHERE id IN (
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa001',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa002',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa003',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa004',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa005',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa006',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa007',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa008',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa009',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa010',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa011',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa012'
+          );
+          SQL
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204151824_bundle_product_stock_sync.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204152134_bundle_gift_availability_check.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204154948_scope_surprise_gift_to_collection.sql
