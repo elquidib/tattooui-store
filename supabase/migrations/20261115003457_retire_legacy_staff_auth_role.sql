@@ -1,0 +1,1 @@
+update public.profiles set role='customer' where role='order_confirmer';
