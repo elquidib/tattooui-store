@@ -821,7 +821,7 @@ const heroMobile=String(siteSettings.hero_mobile_url||heroDesktop).trim();
 const heroMedia=heroDesktop?'<div class="hero-media"><picture><source media="(max-width: 800px)" srcset="'+esc(fastSiteImage(heroMobile,760,1000,72))+'"><img src="'+esc(fastSiteImage(heroDesktop,1600,1200,74))+'" alt="Fashion portrait showcasing a temporary tattoo style" fetchpriority="high" loading="eager" decoding="async"></picture></div>':"";
 return `<div id="homeView" class="view active">${header()}
 <section class="hero ${heroDesktop?"has-image":""}">${heroMedia}<div class="hero-inner"><div class="eyebrow">Temporary tattoos · made for your mood</div><h1>${esc(siteSettings.hero_title||"Make your mark.")}</h1><p>${esc(siteSettings.hero_subtitle||"Express yourself without the commitment. Discover temporary tattoos designed to make every look feel a little more yours.")}</p><a class="btn light" href="#/" onclick="goToShop();return false">${esc(siteSettings.hero_button_text||"Shop the collection")}</a></div></section>
-<div class="trust" id="trust"><div>Easy to apply<span>Simple, no appointment</span></div><div>Easy to change<span>New style when you want</span></div><div>Cash on delivery<span>Order across Morocco</span></div><div>Made for Morocco<span>Delivery nationwide</span></div></div>
+
 <section class="bundle-home-promo" dir="rtl" lang="ar" aria-labelledby="bundleHomeTitle">
   <div class="bundle-home-promo-inner">
     <div class="bundle-home-promo-copy">
