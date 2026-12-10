@@ -361,7 +361,7 @@ body{background:var(--paper)}
 .normal-cart-progress-track>span{height:100%;display:block;border-radius:inherit;background:linear-gradient(90deg,#6caa78,#176b45);transition:width .3s ease}
 .normal-cart-checkout{min-width:112px;min-height:46px;padding:0 16px;border:0;border-radius:10px;background:#176b45;color:#fff;font:800 14px "Tajawal","IBM Plex Sans Arabic",sans-serif;white-space:nowrap;cursor:pointer}
 .normal-cart-checkout:disabled{background:#e9e5dc;color:#8d877d;cursor:default}
-body:has(#normalCartProgressBar) .language-switcher{bottom:calc(88px + env(safe-area-inset-bottom))!important}
+body.has-normal-cart-bar{padding-bottom:88px}body.has-normal-cart-bar .language-switcher{bottom:calc(88px + env(safe-area-inset-bottom))!important}
 @media(max-width:480px){.normal-cart-progress-bar{gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-radius:15px 15px 0 0}.normal-cart-thumb{width:32px;height:32px;margin-left:-10px}.normal-cart-extra{width:29px;height:29px;font-size:10px}.normal-cart-progress-label{font-size:11px;margin-bottom:6px}.normal-cart-progress-track{height:6px}.normal-cart-checkout{min-width:84px;min-height:44px;padding:0 10px;font-size:12px}}
 @media(min-width:701px){.normal-cart-progress-bar{bottom:18px;border:1px solid rgba(20,30,22,.10);border-radius:18px}.normal-cart-progress-label{font-size:13px}}
 </style>
@@ -910,7 +910,7 @@ function renderNormalCartBar(){
   const path=(location.hash.replace(/^#/,"")||"/").split("?")[0];
   const allowed=path==="/"||path.startsWith("/product/");
   let bar=document.getElementById("normalCartProgressBar");
-  if(!allowed||bundleCheckoutActive||cartCount()<1){if(bar)bar.remove();return}
+  if(!allowed||bundleCheckoutActive||cartCount()<1){if(bar)bar.remove();document.body.classList.remove("has-normal-cart-bar");return}document.body.classList.add("has-normal-cart-bar");
   if(!bar){bar=document.createElement("aside");bar.id="normalCartProgressBar";bar.className="normal-cart-progress-bar";bar.setAttribute("aria-label","تقدم السلة");document.body.appendChild(bar)}
   const count=cartCount(),remaining=Math.max(0,3-count),progress=count>=3?100:count===2?70:25;
   const units=[];
@@ -918,9 +918,9 @@ function renderNormalCartBar(){
   const thumbs=units.map(p=>'<img class="normal-cart-thumb" src="'+fastProductThumbImage(p.images?.[0]?.src)+'" alt="'+esc(p.name)+'" loading="lazy">').join("");
   const extra=Math.max(0,count-units.length);
   const status=count>=3?"ممتاز! تقدر تطلب الآن":"باقي "+remaining+" وشوم باش تكمل الطلب";
-  bar.innerHTML='<div class="normal-cart-thumbs" aria-hidden="true">'+thumbs+(extra?'<span class="normal-cart-extra">+'+extra+'</span>':'')+'</div><div class="normal-cart-progress-content"><div class="normal-cart-progress-label"><strong>'+status+'</strong><span>'+count+' / 3</span></div><div class="normal-cart-progress-track" role="progressbar" aria-label="إكمال الحد الأدنى للطلب" aria-valuemin="0" aria-valuemax="3" aria-valuenow="'+Math.min(count,3)+'"><span style="width:'+progress+'%"></span></div></div><button type="button" class="normal-cart-checkout" '+(count<3?'disabled':'onclick="startNormalCartCheckout()"')+'>'+(count>=3?"اطلب الآن":"أضف المزيد")+'</button>';
+  bar.innerHTML='<div class="normal-cart-thumbs" aria-hidden="true">'+thumbs+(extra?'<span class="normal-cart-extra">+'+extra+'</span>':'')+'</div><div class="normal-cart-progress-content"><div class="normal-cart-progress-label"><strong>'+status+'</strong><span>'+count+' / 3</span></div><div class="normal-cart-progress-track" role="progressbar" aria-label="إكمال الحد الأدنى للطلب" aria-valuemin="0" aria-valuemax="3" aria-valuenow="'+Math.min(count,3)+'"><span style="width:'+progress+'%"></span></div></div><button type="button" class="normal-cart-checkout" onclick="'+(count<3?"continueNormalShopping()":"startNormalCartCheckout()")+'">'+(count>=3?"اطلب الآن":"اختار المزيد")+'</button>';
 }
-function startNormalCartCheckout(){if(bundleCheckoutActive||cartCount()<3)return;location.hash="/checkout";render();window.scrollTo({top:0,behavior:"instant"})}
+function continueNormalShopping(){const target=document.querySelector(".recommendations")||document.getElementById("shop");if(target){target.scrollIntoView({behavior:"smooth",block:"start"});return}location.hash="/";render();setTimeout(()=>document.getElementById("shop")?.scrollIntoView({behavior:"smooth",block:"start"}),60)}function startNormalCartCheckout(){if(bundleCheckoutActive||cartCount()<3)return;location.hash="/checkout";render();window.scrollTo({top:0,behavior:"instant"})}
 function updateBadge(){document.querySelectorAll("#cartBadge").forEach(x=>x.textContent=cartCount())}
 function openCart(){if(bundleCheckoutActive){toast(currentLanguage==='ar'?'اختيارات الباقة معروضة في صفحة إتمام الطلب':currentLanguage==='fr'?'Les choix du pack sont affichés dans la commande':'Your bundle selection is shown in checkout');return}renderCart();document.getElementById("cartDrawer").classList.add("open");document.getElementById("cartDrawer").setAttribute("aria-hidden","false");document.body.classList.add("cart-open")}
 function closeCart(){document.getElementById("cartDrawer").classList.remove("open");document.getElementById("cartDrawer").setAttribute("aria-hidden","true");document.body.classList.remove("cart-open")}
