@@ -310,6 +310,24 @@ jobs:
           $seed_check$;
           SQL
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204143000_bundle_include_all_active_products.sql
+          # Retire the 12 migration fixtures so the following offer tests can use their own catalog.
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE public.products SET status='inactive',stock=0
+          WHERE id IN (
+                      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa001',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa002',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa003',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa004',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa005',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa006',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa007',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa008',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa009',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa010',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa011',
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa012'
+          );
+          SQL
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204150000_bundle_product_stock_sync.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204153000_bundle_gift_availability_check.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204160000_scope_surprise_gift_to_collection.sql
