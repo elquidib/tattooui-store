@@ -669,7 +669,7 @@ const TATTOOUI_TRANSLATIONS = {
 };
 function languageSwitcher(id="languageMenu"){
   const l=TATTOOUI_LANGUAGES[currentLanguage]||TATTOOUI_LANGUAGES.fr;
-  return '<div class="language-switcher" onclick="event.stopPropagation()"><button class="language-trigger" type="button" aria-haspopup="true" aria-expanded="false" onclick="toggleLanguageMenu(event,\\''+id+'\\')"><span class="language-label">'+l.label+'</span><span class="language-flag flag-'+l.flag+'"></span><span class="language-chevron">⌄</span></button><div class="language-menu" id="'+id+'" role="menu" aria-hidden="true">'+Object.entries(TATTOOUI_LANGUAGES).filter(([code])=>code!==currentLanguage).map(([code,x])=>'<button type="button" class="language-option" onclick="setLanguage(\\''+code+'\\')" role="menuitem"><span class="language-flag flag-'+x.flag+'"></span><span>'+x.label+'</span></button>').join('')+'</div></div>';
+  return '<div class="language-switcher" onclick="event.stopPropagation()"><button class="language-trigger" type="button" aria-haspopup="true" aria-expanded="false" onclick="toggleLanguageMenu(event,\''+id+'\')"><span class="language-label">'+l.label+'</span><span class="language-flag flag-'+l.flag+'"></span><span class="language-chevron">⌄</span></button><div class="language-menu" id="'+id+'" role="menu" aria-hidden="true">'+Object.entries(TATTOOUI_LANGUAGES).filter(([code])=>code!==currentLanguage).map(([code,x])=>'<button type="button" class="language-option" onclick="setLanguage(\''+code+'\')" role="menuitem"><span class="language-flag flag-'+x.flag+'"></span><span>'+x.label+'</span></button>').join('')+'</div></div>';
 }
 function toggleLanguageMenu(event,id="languageMenu"){
   event?.stopPropagation();
