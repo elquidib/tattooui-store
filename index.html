@@ -868,8 +868,8 @@ async function syncStorefrontProductImages(){
     ]);
     const oldByName=new Map(products.map(p=>[p.name,p]));
     siteSettings={...siteSettings,...(sr[0]||{})};
-    shippingFee=Math.max(0,Number(siteSettings.shipping_fee??35));
-    agadirDeliveryFee=Math.max(0,Number(siteSettings.agadir_delivery_fee??20));
+    shippingFee=Math.max(0,Number(siteSettings.shipping_fee??10));
+    agadirDeliveryFee=Math.max(0,Number(siteSettings.agadir_delivery_fee??10));
     reviews=Array.isArray(rr)?rr:[];
     storeCollections=Array.isArray(cr)?cr:[];
     const collectionNames=new Map(storeCollections.map(x=>[x.id,x.name]));
