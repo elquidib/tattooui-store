@@ -414,7 +414,7 @@ body.has-normal-cart-bar{padding-bottom:88px}body.has-normal-cart-bar .language-
     if(!musicSource&&musicSourceUrl&&!audio.getAttribute("src"))audio.setAttribute("src",musicSourceUrl);
     audio.load();
   };
-  audio.volume=0.18;
+  audio.volume=0.5;
   let visitorPaused=false;
   const paint=()=>{
     const playing=!audio.paused;
@@ -1244,7 +1244,7 @@ function updateSEO(){
   link.href=base+(p?"/#/product/"+p.id:isBundle?"/bundle"+(bundleOfferKey?"?offer="+encodeURIComponent(bundleOfferKey):""):"/");
   const schema=document.getElementById("storeStructuredData");
   if(schema){const data=p?{"@context":"https://schema.org","@type":"Product","name":p.name,"description":desc,"image":(p.images||[]).map(x=>x.src).filter(Boolean),"brand":{"@type":"Brand","name":"TATTO✦OUI"},"offers":{"@type":"Offer","priceCurrency":"MAD","price":Number(p.price),"availability":Number(p.stock)>0?"https://schema.org/InStock":"https://schema.org/OutOfStock","url":base+"/#/product/"+p.id}}:{"@context":"https://schema.org","@type":"WebSite","name":"TATTO✦OUI","url":base+"/","description":desc};schema.textContent=JSON.stringify(data)}
-}document.addEventListener("blur",e=>{if(e.target?.matches?.('input[name="phone"]'))(normalizeMoroccanPhone(e.target.value)&&(e.target.value=normalizeMoroccanPhone(e.target.value)),validateCheckoutPhone(e.target,false))},true);document.addEventListener("input",e=>{if(e.target?.matches?.('input[name="phone"]')){if(isValidMoroccanPhone(e.target.value))setPhoneFieldError(e.target,false);else if(!String(e.target.value||"").trim())setPhoneFieldError(e.target,false)}});normalizeExternalBundleUrl();window.addEventListener("hashchange",()=>{resetTurnstile();render();updateSEO();if(location.hash==="#/checkout")setTimeout(renderTurnstile,120)});restoreStorefrontCache();if(location.hash.split("?")[0]==="#/bundle"){render();updateSEO()}document.addEventListener("click",e=>{if(!e.target.closest(".language-switcher"))closeLanguageMenu()});window.addEventListener("scroll",()=>{const b=document.getElementById("backtop");if(b)b.classList.toggle("show",scrollY>600)});syncStorefrontProductImages().then(()=>updateSEO());setTimeout(renderTurnstile,500);
+}document.addEventListener("blur",e=>{if(e.target?.matches?.('input[name="phone"]'))(normalizeMoroccanPhone(e.target.value)&&(e.target.value=normalizeMoroccanPhone(e.target.value)),validateCheckoutPhone(e.target,false))},true);document.addEventListener("input",e=>{if(e.target?.matches?.('input[name="phone"]')){if(isValidMoroccanPhone(e.target.value))setPhoneFieldError(e.target,false);else if(!String(e.target.value||"").trim())setPhoneFieldError(e.target,false)}});normalizeExternalBundleUrl();window.addEventListener("hashchange",()=>{resetTurnstile();render();updateSEO();if(location.hash==="#/checkout")setTimeout(renderTurnstile,120)});restoreStorefrontCache();if(location.hash.split("?")[0]==="#/bundle"){render();updateSEO()}document.addEventListener("click",e=>{if(!e.target.closest(".language-switcher"))closeLanguageMenu()});let tattooUiScrollFadeTimer;window.addEventListener("scroll",()=>{const b=document.getElementById("backtop");if(b)b.classList.toggle("show",scrollY>600);document.body.classList.add("tattooui-controls-scrolling");clearTimeout(tattooUiScrollFadeTimer);tattooUiScrollFadeTimer=setTimeout(()=>document.body.classList.remove("tattooui-controls-scrolling"),1600)},{passive:true});syncStorefrontProductImages().then(()=>updateSEO());setTimeout(renderTurnstile,500);
 </script>
 
 
@@ -1552,4 +1552,22 @@ function updateSEO(){
 .checkout-gift-item .checkout-gift-icon{width:76px;height:76px;display:grid;place-items:center;border-radius:12px;background:#edf5ef;color:#18794e}
 .checkout-gift-item .checkout-gift-icon svg{width:34px;height:34px;display:block}
 @media(max-width:560px){.checkout-gift-item .checkout-gift-icon{width:58px;height:58px;grid-column:1;grid-row:1 / span 2}.checkout-gift-item .checkout-gift-icon svg{width:30px;height:30px}}
+</style>
+
+<style id="tattooui-floating-controls-layout">
+/* Keep language and music controls together in the upper-right corner. */
+.language-switcher{top:max(18px,calc(env(safe-area-inset-top) + 10px))!important;right:max(12px,env(safe-area-inset-right))!important;bottom:auto!important;left:auto!important;z-index:10001!important;transition:opacity .22s ease}
+#tattoouiMusic{top:calc(max(18px,env(safe-area-inset-top) + 10px) + 50px)!important;right:max(12px,env(safe-area-inset-right))!important;bottom:auto!important;left:auto!important;z-index:10000!important;display:flex;align-items:flex-start;gap:0;transition:opacity .22s ease}
+#tattoouiMusic .tm-toggle{flex:0 0 auto}
+body.tattooui-controls-scrolling .language-switcher,
+body.tattooui-controls-scrolling #tattoouiMusic{opacity:.8}
+.language-switcher:focus-within,
+.language-switcher:has(.language-menu.open),
+#tattoouiMusic:focus-within,
+#tattoouiMusic:hover{opacity:1!important}
+@media(max-width:560px){
+ .language-switcher{top:max(14px,calc(env(safe-area-inset-top) + 8px))!important;right:max(12px,env(safe-area-inset-right))!important}
+ #tattoouiMusic{top:calc(max(14px,env(safe-area-inset-top) + 8px) + 48px)!important;right:max(12px,env(safe-area-inset-right))!important}
+}
+@media(prefers-reduced-motion:reduce){.language-switcher,#tattoouiMusic{transition:none}}
 </style>
