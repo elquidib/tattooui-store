@@ -256,8 +256,8 @@ jobs:
             unit_price numeric NOT NULL, quantity integer NOT NULL, line_total numeric NOT NULL,
             is_gift boolean NOT NULL DEFAULT false, promotion_code text, gift_selected_at timestamptz
           );
-          CREATE TABLE public.site_settings (id boolean PRIMARY KEY DEFAULT true, shipping_fee numeric NOT NULL DEFAULT 10);
-          INSERT INTO public.site_settings(id,shipping_fee) VALUES(true,10);
+          CREATE TABLE public.site_settings (id boolean PRIMARY KEY DEFAULT true, shipping_fee numeric NOT NULL DEFAULT 10, agadir_delivery_fee numeric NOT NULL DEFAULT 20, announcement_text text);
+          INSERT INTO public.site_settings(id,shipping_fee,agadir_delivery_fee,announcement_text) VALUES(true,10,35,'FREE delivery on orders of 160 DH or more');
           CREATE TABLE public.discounts (
             id uuid PRIMARY KEY DEFAULT gen_random_uuid(), code text, type text, value numeric,
             min_order_value numeric DEFAULT 0, max_uses integer, used_count integer DEFAULT 0,
@@ -295,6 +295,7 @@ jobs:
           GRANT EXECUTE ON FUNCTION public.admin_import_delivery_results(jsonb) TO authenticated;
           SQL
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261210141814_enforce_flat_10dh_delivery_and_secure_admin_import.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261210142000_normalize_legacy_delivery_settings.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role; GRANT USAGE ON SCHEMA private TO service_role; GRANT ALL PRIVILEGES ON TABLE private.cod_rate_limits TO service_role;"
       - name: Verify offer seeds, public read security, atomic bundle COD, and legacy COD
         env:
@@ -318,6 +319,9 @@ jobs:
             IF (public.staff_edit_order_full('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-0000000000a1','Test Customer','0612345678','Agadir','Test address',NULL,10,'[]'::jsonb)->>'shipping')::numeric <> 10 THEN RAISE EXCEPTION 'Staff normal order edit must use flat 10 DH'; END IF;
             IF (public.staff_edit_order_full('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-0000000000a1','Test Customer','0612345678','Agadir','Test address',NULL,10,'[]'::jsonb)->>'shipping')::numeric <> 0 THEN RAISE EXCEPTION 'Staff bundle order edit must preserve free delivery'; END IF;
             IF (SELECT shipping_fee FROM public.site_settings WHERE id=true) <> 10 THEN RAISE EXCEPTION 'Nationwide shipping setting must be 10 DH'; END IF;
+            IF (SELECT agadir_delivery_fee FROM public.site_settings WHERE id=true) <> 10 THEN RAISE EXCEPTION 'Agadir legacy delivery setting must also be 10 DH'; END IF;
+            IF (SELECT lower(announcement_text) FROM public.site_settings WHERE id=true) <> 'cash on delivery in morocco' THEN RAISE EXCEPTION 'Legacy 160 DH free-delivery announcement must be removed'; END IF;
+            IF (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='site_settings' AND column_name='agadir_delivery_fee') NOT LIKE '%10%' THEN RAISE EXCEPTION 'Agadir delivery default must be 10 DH'; END IF;
             IF (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='site_settings' AND column_name='shipping_fee') NOT LIKE '%10%' THEN RAISE EXCEPTION 'Shipping fee default must be 10 DH'; END IF;
             IF position('gift_pc.collection_id = v_bundle_gift_collection_id' in pg_get_functiondef('public.place_cod_order(text,text,text,text,text,jsonb,text,text,text)'::regprocedure)) = 0 THEN RAISE EXCEPTION 'Surprise gift must be selected from the configured gift collection'; END IF;
             IF position('gift_tag' in pg_get_functiondef('public.place_cod_order(text,text,text,text,text,jsonb,text,text,text)'::regprocedure)) = 0 THEN RAISE EXCEPTION 'Multi-piece sets must be excluded from surprise gifts'; END IF;
