@@ -752,12 +752,6 @@ function fastProductThumbImage(src){return fastSupabaseImage(src,420,420,68)}
 function fastSiteImage(src,width=1440,height=1200,quality=72){return fastSupabaseImage(src,width,height,quality)}
 function localizedAnnouncement(){
   const value=String(siteSettings.announcement_text||"").trim();
-  const normalized=value.toLowerCase().replace(/\\s+/g," ");
-  if(normalized.includes("free delivery")&&normalized.includes("160")){
-    if(currentLanguage==="fr")return "Livraison à 10 DH partout au Maroc";
-    if(currentLanguage==="ar")return "التوصيل بـ 10 دراهم لجميع مدن المغرب";
-    return "10 DH delivery nationwide";
-  }
   return translateString(value||"Cash on delivery in Morocco");
 }
 function header(){
