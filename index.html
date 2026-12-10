@@ -669,7 +669,11 @@ const TATTOOUI_TRANSLATIONS = {
 };
 function languageSwitcher(id="languageMenu"){
   const l=TATTOOUI_LANGUAGES[currentLanguage]||TATTOOUI_LANGUAGES.fr;
-  return '<div class="language-switcher" onclick="event.stopPropagation()"><button class="language-trigger" type="button" aria-haspopup="true" aria-expanded="false" onclick="toggleLanguageMenu(event,\''+id+'\')"><span class="language-code">'+currentLanguage.toUpperCase()+'</span><span class="language-chevron">⌄</span></button><div class="language-menu" id="'+id+'" role="menu" aria-hidden="true">'+Object.entries(TATTOOUI_LANGUAGES).filter(([code])=>code!==currentLanguage).map(([code,x])=>'<button type="button" class="language-option" onclick="setLanguage(\''+code+'\')" role="menuitem"><span>'+x.label+'</span></button>').join('')+'</div></div>';
+  const desktop=id==="desktopLanguageMenu";
+  const flag=code=>'<span class="language-flag flag-'+TATTOOUI_LANGUAGES[code].flag+'" aria-hidden="true"></span>';
+  const triggerContent=desktop?flag(currentLanguage)+'<span class="language-label">'+l.label+'</span>':'<span class="language-code">'+currentLanguage.toUpperCase()+'</span>';
+  const options=Object.entries(TATTOOUI_LANGUAGES).filter(([code])=>code!==currentLanguage).map(([code,x])=>'<button type="button" class="language-option" onclick="setLanguage(\''+code+'\')" role="menuitem">'+(desktop?flag(code):'')+'<span>'+x.label+'</span></button>').join('');
+  return '<div class="language-switcher" onclick="event.stopPropagation()"><button class="language-trigger" type="button" aria-haspopup="true" aria-expanded="false" onclick="toggleLanguageMenu(event,\''+id+'\')">'+triggerContent+'<span class="language-chevron">⌄</span></button><div class="language-menu" id="'+id+'" role="menu" aria-hidden="true">'+options+'</div></div>';
 }
 function toggleLanguageMenu(event,id="languageMenu"){
   event?.stopPropagation();
@@ -1634,6 +1638,52 @@ body.cart-open .language-switcher{display:none!important}
 }
 </style>
 
+
+<style id="tattooui-desktop-floating-language-selector">
+@media (min-width:901px){
+  /* Desktop only: restore the floating right-side language control with country flags. */
+  .header .desktop-language-slot{
+    position:fixed!important;top:auto!important;
+    right:max(18px,env(safe-area-inset-right))!important;
+    bottom:22vh!important;left:auto!important;transform:none!important;
+    margin:0!important;z-index:10050!important;
+  }
+  .desktop-language-slot .language-switcher{
+    position:relative!important;top:auto!important;right:auto!important;
+    bottom:auto!important;left:auto!important;transform:none!important;
+  }
+  .desktop-language-slot .language-trigger{
+    width:auto!important;min-width:76px!important;height:42px!important;
+    padding:0 10px!important;display:flex!important;flex-direction:row!important;
+    align-items:center!important;justify-content:center!important;gap:8px!important;
+    border:1px solid #e7e7e7!important;border-radius:7px!important;
+    background:#fff!important;box-shadow:0 7px 20px rgba(0,0,0,.12)!important;
+    font-size:12px!important;
+  }
+  .desktop-language-slot .language-flag{
+    display:block!important;width:27px!important;height:18px!important;
+    flex:0 0 27px!important;background-size:cover!important;background-position:center!important;
+    border-radius:3px!important;
+  }
+  .desktop-language-slot .language-label{
+    display:inline!important;font-size:12px!important;font-weight:600!important;
+    white-space:nowrap!important;
+  }
+  .desktop-language-slot .language-chevron{display:block!important}
+  .desktop-language-slot .language-menu{
+    position:absolute!important;top:auto!important;bottom:calc(100% + 8px)!important;
+    right:0!important;left:auto!important;width:150px!important;min-width:150px!important;
+    padding:5px!important;border-radius:10px!important;
+  }
+  .desktop-language-slot .language-option{
+    display:flex!important;align-items:center!important;gap:9px!important;
+    height:40px!important;padding:0 10px!important;font-size:12px!important;
+  }
+  .desktop-language-slot .language-option .language-flag{
+    width:25px!important;height:17px!important;flex-basis:25px!important;
+  }
+}
+</style>
 
 <style id="tattooui-minimum-order-attention-motion">
 /* Subtle attention cue for the three-tattoo minimum notice only. */
