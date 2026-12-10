@@ -99,7 +99,7 @@ Deno.serve(async req=>{
    const pageSize=1000;
    for(let from=0;;from+=pageSize){
     const {data:page,error}=await db.from("orders")
-     .select("id,order_number,customer_name,phone,city,address,notes,total,subtotal,shipping,status,created_at")
+     .select("id,order_number,customer_name,phone,city,address,notes,total,subtotal,shipping,bundle_offer_key,status,created_at")
      .order("created_at",{ascending:false})
      .order("id",{ascending:false})
      .range(from,from+pageSize-1);
