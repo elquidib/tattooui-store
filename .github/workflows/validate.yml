@@ -258,20 +258,6 @@ jobs:
           );
           CREATE TABLE public.site_settings (id boolean PRIMARY KEY DEFAULT true, shipping_fee numeric NOT NULL DEFAULT 10);
           INSERT INTO public.site_settings(id,shipping_fee) VALUES(true,10);
-          CREATE OR REPLACE FUNCTION public.staff_edit_order_full(p_order_id uuid, p_staff_id uuid, p_customer_name text, p_phone text, p_city text, p_address text, p_notes text, p_shipping numeric, p_items jsonb)
-          RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER AS $stub$
-          DECLARE v_order public.orders%rowtype; v_shipping numeric;
-          BEGIN
-           v_order.bundle_offer_key := CASE WHEN p_order_id='00000000-0000-0000-0000-000000000002' THEN 'bundle-test' ELSE NULL END;
-           select case when v_order.bundle_offer_key is not null then 0 else coalesce(shipping_fee,35) end
-           into v_shipping from public.site_settings where id=true;
-           if v_shipping is null then v_shipping:=case when v_order.bundle_offer_key is not null then 0 else 35 end; end if;
-           return jsonb_build_object('shipping',v_shipping);
-          END;
-          $stub$;
-          CREATE OR REPLACE FUNCTION public.admin_import_delivery_results(p_updates jsonb)
-          RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $stub$ SELECT '{}'::jsonb $stub$;
-          GRANT EXECUTE ON FUNCTION public.admin_import_delivery_results(jsonb) TO authenticated;
           CREATE TABLE public.discounts (
             id uuid PRIMARY KEY DEFAULT gen_random_uuid(), code text, type text, value numeric,
             min_order_value numeric DEFAULT 0, max_uses integer, used_count integer DEFAULT 0,
@@ -292,6 +278,22 @@ jobs:
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209100000_minimum_three_tattoos_nationwide_delivery.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209120000_preserve_bundle_offers_minimum_three_flat_delivery.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209130000_restore_bundle_gift_rules_and_flat_shipping.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE OR REPLACE FUNCTION public.staff_edit_order_full(p_order_id uuid, p_staff_id uuid, p_customer_name text, p_phone text, p_city text, p_address text, p_notes text, p_shipping numeric, p_items jsonb)
+          RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER AS $stub$
+          DECLARE v_order public.orders%rowtype; v_shipping numeric;
+          BEGIN
+           v_order.bundle_offer_key := CASE WHEN p_order_id='00000000-0000-0000-0000-000000000002' THEN 'bundle-test' ELSE NULL END;
+           select case when v_order.bundle_offer_key is not null then 0 else coalesce(shipping_fee,35) end
+           into v_shipping from public.site_settings where id=true;
+           if v_shipping is null then v_shipping:=case when v_order.bundle_offer_key is not null then 0 else 35 end; end if;
+           return jsonb_build_object('shipping',v_shipping);
+          END;
+          $stub$;
+          CREATE OR REPLACE FUNCTION public.admin_import_delivery_results(p_updates jsonb)
+          RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $stub$ SELECT '{}'::jsonb $stub$;
+          GRANT EXECUTE ON FUNCTION public.admin_import_delivery_results(jsonb) TO authenticated;
+          SQL
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261210150000_enforce_flat_10dh_delivery_and_secure_admin_import.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role; GRANT USAGE ON SCHEMA private TO service_role; GRANT ALL PRIVILEGES ON TABLE private.cod_rate_limits TO service_role;"
       - name: Verify offer seeds, public read security, atomic bundle COD, and legacy COD
