@@ -15,6 +15,24 @@ jobs:
         with:
           node-version: 22
 
+      - name: Verify production migration source manifest
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          manifest=Path("supabase/production-migration-ledger-2026-12-10.txt")
+          expected=[line.strip() for line in manifest.read_text().splitlines() if line.strip()]
+          assert len(expected)==81, f"Expected 81 production migrations, found {len(expected)}"
+          assert len(expected)==len(set(expected)), "Duplicate migration manifest entries"
+          missing=[name for name in expected if not Path("supabase/migrations",name).is_file()]
+          assert not missing, f"Missing production migration sources: {missing}"
+          files=list(Path("supabase/migrations").glob("*.sql"))
+          versions=[f.name.split("_",1)[0] for f in files]
+          assert all(re.fullmatch(r"\\d{14}",v) for v in versions), "Invalid migration filename timestamp"
+          assert len(versions)==len(set(versions)), "Duplicate migration timestamps"
+          print(f"Verified {len(expected)} production migration sources")
+          PY
+
       - name: Extract and syntax-check storefront JavaScript
         run: |
           python - <<'PY'
@@ -148,9 +166,9 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          migration=Path("supabase/migrations/20261203130000_bundle_offers_foundation.sql").read_text()
-          checkout_migration=Path("supabase/migrations/20261203140000_bundle_cod_checkout.sql").read_text()
-          admin_migration=Path("supabase/migrations/20261203150000_bundle_admin_management.sql").read_text()
+          migration=Path("supabase/migrations/20261203150655_bundle_offers_foundation_20261203130000.sql").read_text()
+          checkout_migration=Path("supabase/migrations/20261203150657_bundle_cod_checkout_20261203140000.sql").read_text()
+          admin_migration=Path("supabase/migrations/20261203150700_bundle_admin_management_20261203150000.sql").read_text()
           for item in [
             "create table if not exists public.bundle_offers",
             "create table if not exists public.bundle_offer_products",
@@ -272,17 +290,17 @@ jobs:
           GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
           GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
           SQL
-          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203130000_bundle_offers_foundation.sql
-          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203140000_bundle_cod_checkout.sql
-          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150000_bundle_admin_management.sql
-          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203170000_bundle_quantity_selection.sql
-          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204143000_bundle_include_all_active_products.sql
-          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204150000_bundle_product_stock_sync.sql
-          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204153000_bundle_gift_availability_check.sql
-          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204160000_scope_surprise_gift_to_collection.sql
-          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209100000_minimum_three_tattoos_nationwide_delivery.sql
-          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209120000_preserve_bundle_offers_minimum_three_flat_delivery.sql
-          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209130000_restore_bundle_gift_rules_and_flat_shipping.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150655_bundle_offers_foundation_20261203130000.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150657_bundle_cod_checkout_20261203140000.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150700_bundle_admin_management_20261203150000.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203154940_bundle_quantity_selection.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204140006_bundle_include_all_active_products_20261204.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204151824_bundle_product_stock_sync.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204152134_bundle_gift_availability_check.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204154948_scope_surprise_gift_to_collection.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209231528_minimum_three_tattoos_nationwide_delivery.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209231821_preserve_bundle_offers_minimum_three_flat_delivery.sql
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261209232038_restore_bundle_gift_rules_and_flat_shipping.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261210100131_free_delivery_for_bundle_orders.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
           CREATE OR REPLACE FUNCTION public.staff_edit_order_full(p_order_id uuid, p_staff_id uuid, p_customer_name text, p_phone text, p_city text, p_address text, p_notes text, p_shipping numeric, p_items jsonb)
