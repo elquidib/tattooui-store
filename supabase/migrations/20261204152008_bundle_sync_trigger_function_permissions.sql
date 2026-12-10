@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.sync_active_products_to_bundle_offers() FROM PUBLIC, anon, authenticated;
