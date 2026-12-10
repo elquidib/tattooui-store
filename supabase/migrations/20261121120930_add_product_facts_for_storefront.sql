@@ -1,0 +1,1 @@
+alter table public.products add column if not exists size_cm text; alter table public.products add column if not exists wear_duration text; alter table public.products add column if not exists waterproof boolean;

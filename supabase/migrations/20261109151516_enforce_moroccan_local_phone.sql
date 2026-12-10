@@ -1,6 +1,5 @@
 BEGIN;
 
--- Convert historical Moroccan +212 numbers into the canonical 10-digit local format.
 UPDATE public.orders
 SET phone = '0' || substring(regexp_replace(phone,'[^0-9]','','g') from 4)
 WHERE regexp_replace(coalesce(phone,''),'[^0-9]','','g') ~ '^212[67][0-9]{8}$';
@@ -21,7 +20,6 @@ ALTER TABLE public.customers VALIDATE CONSTRAINT customers_phone_moroccan_local_
 ALTER TABLE public.customers ADD CONSTRAINT customers_phone_normalized_moroccan_local_chk CHECK (phone_normalized IS NULL OR phone_normalized ~ '^0[67][0-9]{8}$') NOT VALID;
 ALTER TABLE public.customers VALIDATE CONSTRAINT customers_phone_normalized_moroccan_local_chk;
 
--- Keep the database RPC itself canonical, not just the storefront and Edge Function.
 DO $migration$
 DECLARE
   v_definition text;

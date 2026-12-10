@@ -1,0 +1,1 @@
+revoke execute on function public.place_cod_order(text,text,text,text,text,jsonb,text) from anon, authenticated;

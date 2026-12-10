@@ -1,3 +1,4 @@
+
 DROP POLICY IF EXISTS "admin orders" ON public.orders;
 DROP POLICY IF EXISTS "order confirmer read pending and confirmed orders" ON public.orders;
 

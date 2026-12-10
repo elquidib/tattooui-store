@@ -1,0 +1,1 @@
+alter table public.staff_order_actions drop constraint if exists staff_order_actions_action_type_check; alter table public.staff_order_actions add constraint staff_order_actions_action_type_check check (action_type = any (array['confirmed'::text, 'cancelled'::text, 'call_later'::text, 'edited'::text]));

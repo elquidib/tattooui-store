@@ -1,0 +1,1 @@
+alter table public.site_settings add column if not exists story_desktop_url text; alter table public.site_settings add column if not exists story_mobile_url text;

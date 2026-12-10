@@ -1,0 +1,1 @@
+create index if not exists staff_sessions_staff_id_idx on public.staff_sessions (staff_id);
