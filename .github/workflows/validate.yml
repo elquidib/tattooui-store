@@ -28,7 +28,7 @@ jobs:
           assert not missing, f"Missing production migration sources: {missing}"
           files=list(Path("supabase/migrations").glob("*.sql"))
           versions=[f.name.split("_",1)[0] for f in files]
-          assert all(re.fullmatch(r"\\d{14}",v) for v in versions), "Invalid migration filename timestamp"
+          assert all(re.fullmatch(r"\d{14}",v) for v in versions), "Invalid migration filename timestamp"
           assert len(versions)==len(set(versions)), "Duplicate migration timestamps"
           print(f"Verified {len(expected)} production migration sources")
           PY
