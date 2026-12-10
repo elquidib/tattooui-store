@@ -24,17 +24,28 @@ BEGIN
 
   IF to_regprocedure('public.staff_edit_order_full(uuid,uuid,text,text,text,text,text,numeric,jsonb)') IS NOT NULL THEN
     v_def := pg_get_functiondef('public.staff_edit_order_full(uuid,uuid,text,text,text,text,text,numeric,jsonb)'::regprocedure);
-    v_old := 'select case when v_order.bundle_offer_key is not null then 0 else coalesce(shipping_fee,35) end';
     v_new := 'select case when v_order.bundle_offer_key is not null then 0 else coalesce(shipping_fee,10) end';
     IF position(v_new in v_def) = 0 THEN
-      IF position(v_old in v_def) = 0 THEN RAISE EXCEPTION 'Unexpected staff_edit_order_full shipping calculation'; END IF;
-      v_def := replace(v_def, v_old, v_new);
+      v_old := 'select case when v_subtotal>=160 then 0 else coalesce(shipping_fee,35) end';
+      IF position(v_old in v_def) > 0 THEN
+        v_def := replace(v_def, v_old, v_new);
+      ELSE
+        v_old := 'select case when v_order.bundle_offer_key is not null then 0 else coalesce(shipping_fee,35) end';
+        IF position(v_old in v_def) = 0 THEN RAISE EXCEPTION 'Unexpected staff_edit_order_full shipping calculation'; END IF;
+        v_def := replace(v_def, v_old, v_new);
+      END IF;
     END IF;
-    v_old := 'if v_shipping is null then v_shipping:=case when v_order.bundle_offer_key is not null then 0 else 35 end; end if;';
+
     v_new := 'if v_shipping is null then v_shipping:=case when v_order.bundle_offer_key is not null then 0 else 10 end; end if;';
     IF position(v_new in v_def) = 0 THEN
-      IF position(v_old in v_def) = 0 THEN RAISE EXCEPTION 'Unexpected staff_edit_order_full fallback'; END IF;
-      v_def := replace(v_def, v_old, v_new);
+      v_old := 'if v_shipping is null then v_shipping:=case when v_subtotal>=160 then 0 else 35 end; end if;';
+      IF position(v_old in v_def) > 0 THEN
+        v_def := replace(v_def, v_old, v_new);
+      ELSE
+        v_old := 'if v_shipping is null then v_shipping:=case when v_order.bundle_offer_key is not null then 0 else 35 end; end if;';
+        IF position(v_old in v_def) = 0 THEN RAISE EXCEPTION 'Unexpected staff_edit_order_full fallback'; END IF;
+        v_def := replace(v_def, v_old, v_new);
+      END IF;
     END IF;
     EXECUTE v_def;
   END IF;
