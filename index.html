@@ -1611,6 +1611,29 @@ body.cart-open .language-switcher{display:none!important}
 body.cart-open .language-switcher{display:none!important}
 </style>
 
+<style id="tattooui-desktop-language-selector-cream-position">
+@media (min-width:901px){
+  /* Place only the desktop language control in the cream header, at the user's marked position. */
+  .header .nav{position:relative}
+  .header .desktop-language-slot{
+    position:absolute!important;
+    left:50%!important;
+    top:50%!important;
+    transform:translate(-50%,-50%)!important;
+    margin:0!important;
+    z-index:75!important;
+  }
+  .header .desktop-language-slot .language-menu{
+    left:50%!important;
+    right:auto!important;
+    transform:translate(-50%,-4px)!important;
+  }
+  .header .desktop-language-slot .language-menu.open{
+    transform:translate(-50%,0)!important;
+  }
+}
+</style>
+
 
 <style id="tattooui-minimum-order-attention-motion">
 /* Subtle attention cue for the three-tattoo minimum notice only. */
