@@ -756,7 +756,7 @@ function localizedAnnouncement(){
 }
 function header(){
 return `${location.hash.startsWith("#/bundle")||bundleCheckoutActive?"":`<div class="topbar"><span class="topbar-message">${esc(localizedAnnouncement())}</span></div>`}<header class="header"><nav class="nav">
-<div class="navlinks"><button onclick="home()">Shop</button><a class="bundle-nav-link" href="#/bundle?offer=choose">عروض الباقات</a><button onclick="home();setTimeout(()=>document.getElementById('story')?.scrollIntoView({behavior:'smooth'}),50)">Our story</button></div>
+<div class="navlinks"><button onclick="home();setTimeout(()=>document.getElementById('story')?.scrollIntoView({behavior:'smooth'}),50)">Our story</button><a class="bundle-nav-link" href="#/bundle?offer=choose">عروض الباقات</a><button onclick="home()">Shop</button></div>
 <button class="iconbtn mobile-menu" onclick="toggleMobileMenu(event)" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
 <div class="mobile-menu-panel" id="mobileMenuPanel" aria-hidden="true">
   <button type="button" onclick="closeMobileMenu();goToShop()">Shop all</button>
@@ -1589,6 +1589,17 @@ body.tattooui-controls-scrolling #tattoouiMusic{opacity:.5}
  .mobile-menu-language .language-option{height:38px;padding:0 10px;font-size:12px}
 }
 body.cart-open .language-switcher{display:none!important}
+</style>
+<style id="tattooui-desktop-header-cream-row">
+/* Desktop header: keep cart, language, brand and navigation together on the cream bar. */
+@media(min-width:901px){
+ .nav{grid-template-columns:auto auto minmax(0,1fr)!important;gap:26px!important}
+ .actions{grid-column:1;grid-row:1;justify-content:flex-start!important;flex-direction:row-reverse!important;align-items:center}
+ .logo{grid-column:2;grid-row:1;justify-self:center}
+ .navlinks{grid-column:3;grid-row:1;justify-self:end;align-items:center;gap:24px}
+ .desktop-language-slot{margin:0 0 0 10px!important}
+ .desktop-language-slot .language-switcher{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;transform:none!important}
+}
 </style>
 <style id="tattooui-mobile-header-refinement">
 .language-switcher{position:relative!important;inset:auto!important;transform:none!important;z-index:70!important;direction:ltr}
