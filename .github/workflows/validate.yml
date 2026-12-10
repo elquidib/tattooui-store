@@ -276,6 +276,39 @@ jobs:
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203140000_bundle_cod_checkout.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203150000_bundle_admin_management.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261203170000_bundle_quantity_selection.sql
+          # This production migration asserts the catalog contains 12 active, in-stock products.
+          # Seed only the disposable CI database; no live product records are touched.
+          psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO public.collections(id,name,status)
+          VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbb001','Migration Gift Pool','active')
+          ON CONFLICT (id) DO UPDATE SET status='active';
+          UPDATE public.bundle_offers
+          SET gift_collection_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbb001'
+          WHERE offer_key IN ('3','5','7');
+          INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags) VALUES
+                      ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa001','Migration Tattoo 1',99,10,'active',1001,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa002','Migration Tattoo 2',99,10,'active',1002,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa003','Migration Tattoo 3',99,10,'active',1003,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa004','Migration Tattoo 4',99,10,'active',1004,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa005','Migration Tattoo 5',99,10,'active',1005,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa006','Migration Tattoo 6',99,10,'active',1006,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa007','Migration Tattoo 7',99,10,'active',1007,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa008','Migration Tattoo 8',99,10,'active',1008,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa009','Migration Tattoo 9',99,10,'active',1009,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa010','Migration Tattoo 10',99,10,'active',10010,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa011','Migration Tattoo 11',99,10,'active',10011,ARRAY[]::text[],ARRAY['tattoo']),
+            ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa012','Migration Tattoo 12',99,10,'active',10012,ARRAY[]::text[],ARRAY['tattoo'])
+          ON CONFLICT (id) DO UPDATE SET status='active',stock=10;
+          DO $seed_check$
+          DECLARE v_active integer;
+          BEGIN
+            SELECT count(*) INTO v_active FROM public.products WHERE status='active' AND stock>0;
+            IF v_active <> 12 THEN
+              RAISE EXCEPTION 'CI fixture expected 12 active in-stock products, found %',v_active;
+            END IF;
+          END;
+          $seed_check$;
+          SQL
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204143000_bundle_include_all_active_products.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204150000_bundle_product_stock_sync.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204153000_bundle_gift_availability_check.sql
