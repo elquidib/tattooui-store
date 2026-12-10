@@ -99,7 +99,7 @@ Deno.serve(async req=>{
    const pageSize=1000;
    for(let from=0;;from+=pageSize){
     const {data:page,error}=await db.from("orders")
-     .select("id,order_number,customer_name,phone,city,address,notes,total,subtotal,shipping,status,created_at")
+     .select("id,order_number,customer_name,phone,city,address,notes,total,subtotal,shipping,bundle_offer_key,status,created_at")
      .order("created_at",{ascending:false})
      .order("id",{ascending:false})
      .range(from,from+pageSize-1);
@@ -132,7 +132,7 @@ Deno.serve(async req=>{
     db.from("site_settings").select("shipping_fee").limit(1).maybeSingle()
    ]);
    if(productsError)throw productsError;if(settingsError)throw settingsError;
-   return json({orders:orders||[],items:allItems,followups:allFollowups,actions:allActions,products:products||[],shipping_fee:Number(settings?.shipping_fee??35),staff:session.account});
+   return json({orders:orders||[],items:allItems,followups:allFollowups,actions:allActions,products:products||[],shipping_fee:Number(settings?.shipping_fee??10),staff:session.account});
   }
   if(action==="mark_call_later"){
    const id=String(body.order_id||"");const {data:o,error}=await db.from("orders").select("id,status").eq("id",id).maybeSingle();
