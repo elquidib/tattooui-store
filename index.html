@@ -1555,19 +1555,19 @@ function updateSEO(){
 </style>
 
 <style id="tattooui-floating-controls-layout">
-/* Keep language and music controls together in the upper-right corner. */
-.language-switcher{top:max(18px,calc(env(safe-area-inset-top) + 10px))!important;right:max(12px,env(safe-area-inset-right))!important;bottom:auto!important;left:auto!important;z-index:10001!important;transition:opacity .22s ease}
-#tattoouiMusic{top:calc(max(18px,env(safe-area-inset-top) + 10px) + 50px)!important;right:max(12px,env(safe-area-inset-right))!important;bottom:auto!important;left:auto!important;z-index:10000!important;display:flex;align-items:flex-start;gap:0;transition:opacity .22s ease}
+/* Vertically center the compact language/music stack on the right edge. */
+.language-switcher{top:calc(50% - 43px)!important;right:max(12px,env(safe-area-inset-right))!important;bottom:auto!important;left:auto!important;transform:translateY(-50%);z-index:10001!important;transition:opacity .22s ease}
+#tattoouiMusic{top:calc(50% + 15px)!important;right:max(12px,env(safe-area-inset-right))!important;bottom:auto!important;left:auto!important;transform:translateY(-50%);z-index:10000!important;display:flex;align-items:flex-start;gap:0;margin:0!important;transition:opacity .22s ease}
 #tattoouiMusic .tm-toggle{flex:0 0 auto}
 body.tattooui-controls-scrolling .language-switcher,
-body.tattooui-controls-scrolling #tattoouiMusic{opacity:.8}
+body.tattooui-controls-scrolling #tattoouiMusic{opacity:.5}
 .language-switcher:focus-within,
 .language-switcher:has(.language-menu.open),
 #tattoouiMusic:focus-within,
 #tattoouiMusic:hover{opacity:1!important}
 @media(max-width:560px){
- .language-switcher{top:max(14px,calc(env(safe-area-inset-top) + 8px))!important;right:max(12px,env(safe-area-inset-right))!important}
- #tattoouiMusic{top:calc(max(14px,env(safe-area-inset-top) + 8px) + 48px)!important;right:max(12px,env(safe-area-inset-right))!important}
+ .language-switcher{right:max(12px,env(safe-area-inset-right))!important}
+ #tattoouiMusic{right:max(12px,env(safe-area-inset-right))!important}
 }
 @media(prefers-reduced-motion:reduce){.language-switcher,#tattoouiMusic{transition:none}}
 </style>
