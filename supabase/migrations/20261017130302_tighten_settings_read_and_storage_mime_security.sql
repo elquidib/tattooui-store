@@ -1,3 +1,4 @@
+
 -- Keep the public store settings readable, but hide the private admin WhatsApp destination.
 REVOKE SELECT ON TABLE public.site_settings FROM anon, authenticated;
 GRANT SELECT (
@@ -13,7 +14,7 @@ GRANT SELECT (admin_whatsapp_number) ON TABLE public.site_settings TO authentica
 ALTER POLICY "users can read own profile" ON public.profiles
   USING ((SELECT auth.uid()) = id);
 
--- The admin uploader converts images to WebP before storage.
+-- Upload code converts images to WebP before storage; restrict the bucket to that format.
 UPDATE storage.buckets
 SET allowed_mime_types = ARRAY['image/webp']::text[]
 WHERE id = 'product-images';
