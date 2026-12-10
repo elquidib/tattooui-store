@@ -301,7 +301,7 @@ jobs:
           INSERT INTO public.collections(id,name,status)
           VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbb001','Migration Gift Pool','active');
           UPDATE public.bundle_offers
-          SET gift_collection_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbb001'
+          SET gift_collection_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbb001',is_active=true
           WHERE offer_key IN ('3','5','7');
           INSERT INTO public.products(id,name,price,stock,status,sort_order,image_urls,tags) VALUES
             ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa001','Migration Tattoo 1',99,10,'active',1001,ARRAY[]::text[],ARRAY['tattoo']),
@@ -319,6 +319,7 @@ jobs:
           SQL
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261204140006_bundle_include_all_active_products_20261204.sql
           psql -h localhost -U postgres -d tattooui_test -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE public.bundle_offers SET is_active=false WHERE offer_key IN ('3','5','7');
           UPDATE public.products
           SET status='inactive',stock=0
           WHERE id IN (
