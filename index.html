@@ -1616,3 +1616,49 @@ body.cart-open .language-switcher{display:none!important}
 @media(max-width:360px){.nav{padding:0 10px!important;grid-template-columns:38px minmax(0,1fr) auto!important;gap:6px!important}.mobile-menu{width:38px!important;height:38px!important}.logo{font-size:18px!important;letter-spacing:.08em!important}.actions{gap:5px!important}.mobile-language-slot .language-trigger{min-width:40px;height:32px;padding:0 6px!important}.cart-icon{width:38px!important;height:38px!important;flex-basis:38px}}
 body.cart-open .language-switcher{display:none!important}
 </style>
+
+
+<style id="tattooui-minimum-order-attention-motion">
+/* Subtle attention cue for the three-tattoo minimum notice only. */
+.minimum-order-home-note{
+  position:relative;
+  isolation:isolate;
+  border:1.5px solid #7eb58a;
+  background:#f0f7ef;
+  box-shadow:0 3px 14px rgba(36,107,65,.08);
+  animation:tattooui-minimum-note-pulse 4.8s ease-in-out infinite;
+}
+.minimum-order-home-note::after{
+  content:"";
+  position:absolute;
+  inset:-2px;
+  z-index:-1;
+  border:1.5px solid transparent;
+  border-radius:inherit;
+  pointer-events:none;
+  animation:tattooui-minimum-note-border 4.8s ease-in-out infinite;
+}
+.minimum-order-home-note .minimum-order-note-icon{
+  animation:tattooui-minimum-note-icon 4.8s ease-in-out infinite;
+}
+@keyframes tattooui-minimum-note-pulse{
+  0%,100%{background-color:#f0f7ef;border-color:#8ab995;box-shadow:0 3px 12px rgba(36,107,65,.07)}
+  25%{background-color:#e8f4e9;border-color:#3f9560;box-shadow:0 5px 19px rgba(36,107,65,.15)}
+  50%{background-color:#f4f8f1;border-color:#a4c99e;box-shadow:0 3px 12px rgba(36,107,65,.08)}
+  75%{background-color:#e5f1e5;border-color:#28794d;box-shadow:0 5px 20px rgba(36,107,65,.16)}
+}
+@keyframes tattooui-minimum-note-border{
+  0%,100%{border-color:rgba(126,181,138,.45);transform:scale(1)}
+  25%{border-color:rgba(48,139,83,.75);transform:scale(1.003)}
+  50%{border-color:rgba(153,195,142,.5);transform:scale(1)}
+  75%{border-color:rgba(35,112,68,.8);transform:scale(1.003)}
+}
+@keyframes tattooui-minimum-note-icon{
+  0%,100%{background-color:#176b45;box-shadow:0 0 0 0 rgba(23,107,69,0)}
+  25%,75%{background-color:#238451;box-shadow:0 0 0 4px rgba(35,132,81,.10)}
+  50%{background-color:#176b45;box-shadow:0 0 0 0 rgba(23,107,69,0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .minimum-order-home-note,.minimum-order-home-note::after,.minimum-order-home-note .minimum-order-note-icon{animation:none!important}
+}
+</style>
