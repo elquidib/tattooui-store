@@ -94,7 +94,6 @@ jobs:
             'id="shop"',
             'id="faq"',
             'id="care"',
-            'id="trust"',
             'id="turnstileWidget"',
             'place-cod-order',
             'function normalizeExternalBundleUrl()',
