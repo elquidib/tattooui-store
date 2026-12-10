@@ -771,8 +771,8 @@ return `${location.hash.startsWith("#/bundle")||bundleCheckoutActive?"":`<div cl
   <button type="button" onclick="closeMobileMenu();setTimeout(()=>document.getElementById('contact')?.scrollIntoView({behavior:'smooth',block:'start'}),80)">Contact</button>
 </div>
 <a class="logo" href="#/" onclick="home();return false" data-brand-name="true">${siteSettings.logo_url?`<img src="${esc(siteSettings.logo_url)}" alt="${esc(TATTOOUI_BRAND_NAME)}" style="height:38px;max-width:170px;object-fit:contain">`:`<span class="logo-wordmark"><span>TATTO</span><span class="logo-star" aria-hidden="true">✦</span><span>OUI</span></span>`}</a>
-<div class="actions"><div class="desktop-language-slot">${languageSwitcher("desktopLanguageMenu")}</div><div class="mobile-language-slot">${languageSwitcher("mobileLanguageMenu")}</div><button class="iconbtn cart-icon" onclick="openCart()" aria-label="Cart">🛒<span class="badge" id="cartBadge">${cartCount()}</span></button></div>
-</nav></header>`;
+<div class="actions"><div class="desktop-language-slot"></div><div class="mobile-language-slot">${languageSwitcher("mobileLanguageMenu")}</div><button class="iconbtn cart-icon" onclick="openCart()" aria-label="Cart">🛒<span class="badge" id="cartBadge">${cartCount()}</span></button></div>
+</nav></header><div class="desktop-language-floating">${languageSwitcher("desktopLanguageMenu")}</div>`;
 }
 function footer(){const ig=siteSettings.instagram_url||'https://www.instagram.com/tattooui_/';const fb=siteSettings.facebook_url;const tt=siteSettings.tiktok_url;return `<footer class="footer"><div class="footer-inner"><div class="footer-grid"><div class="footer-brand"><h3 data-brand-name="true">${esc(TATTOOUI_BRAND_NAME)}</h3><p>Temporary tattoos made for your mood. Express yourself, change it whenever you want.</p><div class="footer-social"><a href="${esc(ig)}" target="_blank" rel="noopener" aria-label="Instagram">IG</a>${fb?`<a href="${esc(fb)}" target="_blank" rel="noopener" aria-label="Facebook">F</a>`:''}${tt?`<a href="${esc(tt)}" target="_blank" rel="noopener" aria-label="TikTok">TT</a>`:''}</div></div><div><h4>Shop</h4><a href="#/bundle?offer=choose">عروض الباقات</a><a href="#/" onclick="goToShop();return false">All tattoos</a><a href="#/" onclick="setFilter('New');return false">New</a><a href="#/" onclick="setFilter('Best Seller');return false">Bestsellers</a></div><div><h4>Help</h4><a href="#/" onclick="goToSection('faq');return false">FAQ</a><a href="#/" onclick="goToSection('trust');return false">Delivery & COD</a><a href="#/" onclick="goToSection('care');return false">How to apply</a></div><div><h4>Follow</h4><a href="${esc(ig)}" target="_blank" rel="noopener">Instagram</a>${fb?`<a href="${esc(fb)}" target="_blank" rel="noopener">Facebook</a>`:''}${tt?`<a href="${esc(tt)}" target="_blank" rel="noopener">TikTok</a>`:''}</div></div><div class="copyright"><span>© ${new Date().getFullYear()} <span data-brand-name="true">${esc(TATTOOUI_BRAND_NAME)}</span>. All rights reserved.</span><span class="copyright-note"><a href="#/privacy">Privacy</a> · <a href="#/terms">Terms</a> · <a href="#/returns">Returns</a> · <a href="#/shipping">Shipping</a> · <a href="#/contact">Contact</a></span></div></div></footer>`}
 function home(){
@@ -1641,18 +1641,18 @@ body.cart-open .language-switcher{display:none!important}
 
 <style id="tattooui-desktop-floating-language-selector">
 @media (min-width:901px){
-  /* Desktop only: restore the floating right-side language control with country flags. */
-  .header .desktop-language-slot{
-    position:fixed!important;top:auto!important;
-    right:max(18px,env(safe-area-inset-right))!important;
-    bottom:22vh!important;left:auto!important;transform:none!important;
-    margin:0!important;z-index:10050!important;
+  /* Rendered outside the sticky/backdrop-filter header so fixed positioning is viewport-relative. */
+  .desktop-language-floating{
+    position:fixed!important;right:max(18px,env(safe-area-inset-right))!important;
+    bottom:22vh!important;top:auto!important;left:auto!important;
+    z-index:10050!important;display:block!important;transform:none!important;
+    pointer-events:auto!important;
   }
-  .desktop-language-slot .language-switcher{
-    position:relative!important;top:auto!important;right:auto!important;
-    bottom:auto!important;left:auto!important;transform:none!important;
+  .desktop-language-floating .language-switcher{
+    position:relative!important;inset:auto!important;transform:none!important;
+    z-index:10050!important;direction:ltr;
   }
-  .desktop-language-slot .language-trigger{
+  .desktop-language-floating .language-trigger{
     width:auto!important;min-width:76px!important;height:42px!important;
     padding:0 10px!important;display:flex!important;flex-direction:row!important;
     align-items:center!important;justify-content:center!important;gap:8px!important;
@@ -1660,29 +1660,25 @@ body.cart-open .language-switcher{display:none!important}
     background:#fff!important;box-shadow:0 7px 20px rgba(0,0,0,.12)!important;
     font-size:12px!important;
   }
-  .desktop-language-slot .language-flag{
+  .desktop-language-floating .language-flag{
     display:block!important;width:27px!important;height:18px!important;
     flex:0 0 27px!important;background-size:cover!important;background-position:center!important;
     border-radius:3px!important;
   }
-  .desktop-language-slot .language-label{
-    display:inline!important;font-size:12px!important;font-weight:600!important;
-    white-space:nowrap!important;
+  .desktop-language-floating .language-label{
+    display:inline!important;font-size:12px!important;font-weight:600!important;white-space:nowrap!important;
   }
-  .desktop-language-slot .language-chevron{display:block!important}
-  .desktop-language-slot .language-menu{
+  .desktop-language-floating .language-chevron{display:block!important}
+  .desktop-language-floating .language-menu{
     position:absolute!important;top:auto!important;bottom:calc(100% + 8px)!important;
-    right:0!important;left:auto!important;width:150px!important;min-width:150px!important;
-    padding:5px!important;border-radius:10px!important;
+    right:0!important;left:auto!important;width:150px!important;min-width:150px!important;padding:5px!important;border-radius:10px!important;
   }
-  .desktop-language-slot .language-option{
-    display:flex!important;align-items:center!important;gap:9px!important;
-    height:40px!important;padding:0 10px!important;font-size:12px!important;
+  .desktop-language-floating .language-option{
+    display:flex!important;align-items:center!important;gap:9px!important;height:40px!important;padding:0 10px!important;font-size:12px!important;
   }
-  .desktop-language-slot .language-option .language-flag{
-    width:25px!important;height:17px!important;flex-basis:25px!important;
-  }
+  .desktop-language-floating .language-option .language-flag{width:25px!important;height:17px!important;flex-basis:25px!important}
 }
+@media (max-width:900px){.desktop-language-floating{display:none!important}}
 </style>
 
 <style id="tattooui-minimum-order-attention-motion">
