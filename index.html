@@ -667,22 +667,21 @@ const TATTOOUI_TRANSLATIONS = {
     "No permanent commitment":"دون التزام دائم","Cash on delivery across Morocco":"الدفع عند الاستلام في جميع أنحاء المغرب","Delivery ":"التوصيل "," · Delivery 10 DH nationwide":" · التوصيل بـ 10 دراهم لجميع مدن المغرب","Size":"المقاس","Wear duration":"مدة الاستخدام","Waterproof":"مقاوم للماء","Yes":"نعم","No":"لا","Real customer reviews.":"آراء حقيقية من العملاء.","Show us your look.":"شاركنا إطلالتك.","Already tried one of our designs? Share a real photo or video with us on Instagram. With your permission, we may feature it here.":"هل جربت أحد تصاميمنا؟ شاركنا صورة أو مقطعاً حقيقياً على إنستغرام. وبموافقتك، قد نعرضه هنا.","Share your tattoo":"شارك وشمك"
   }
 };
-function languageSwitcher(){
+function languageSwitcher(id="languageMenu"){
   const l=TATTOOUI_LANGUAGES[currentLanguage]||TATTOOUI_LANGUAGES.fr;
-  return '<div class="language-switcher" onclick="event.stopPropagation()"><button class="language-trigger" type="button" aria-haspopup="true" aria-expanded="false" onclick="toggleLanguageMenu(event)"><span class="language-flag flag-'+l.flag+'"></span><span class="language-label">'+l.label+'</span><span class="language-chevron">⌄</span></button><div class="language-menu" id="languageMenu" role="menu" aria-hidden="true">'+Object.entries(TATTOOUI_LANGUAGES).filter(([code])=>code!==currentLanguage).map(([code,x])=>'<button type="button" class="language-option" onclick="setLanguage(\''+code+'\')" role="menuitem"><span class="language-flag flag-'+x.flag+'"></span><span>'+x.label+'</span></button>').join('')+'</div></div>';
+  return '<div class="language-switcher" onclick="event.stopPropagation()"><button class="language-trigger" type="button" aria-haspopup="true" aria-expanded="false" onclick="toggleLanguageMenu(event,\\''+id+'\\')"><span class="language-label">'+l.label+'</span><span class="language-flag flag-'+l.flag+'"></span><span class="language-chevron">⌄</span></button><div class="language-menu" id="'+id+'" role="menu" aria-hidden="true">'+Object.entries(TATTOOUI_LANGUAGES).filter(([code])=>code!==currentLanguage).map(([code,x])=>'<button type="button" class="language-option" onclick="setLanguage(\\''+code+'\\')" role="menuitem"><span class="language-flag flag-'+x.flag+'"></span><span>'+x.label+'</span></button>').join('')+'</div></div>';
 }
-function toggleLanguageMenu(event){
+function toggleLanguageMenu(event,id="languageMenu"){
   event?.stopPropagation();
-  const menu=document.getElementById("languageMenu"),trigger=document.querySelector(".language-trigger");
+  const menu=document.getElementById(id),trigger=menu?.parentElement?.querySelector(".language-trigger");
   if(!menu)return;
   const open=!menu.classList.contains("open");
   menu.classList.toggle("open",open); menu.setAttribute("aria-hidden",open?"false":"true");
   if(trigger)trigger.setAttribute("aria-expanded",open?"true":"false");
 }
 function closeLanguageMenu(){
-  const menu=document.getElementById("languageMenu"),trigger=document.querySelector(".language-trigger");
-  if(menu){menu.classList.remove("open");menu.setAttribute("aria-hidden","true")}
-  if(trigger)trigger.setAttribute("aria-expanded","false");
+  document.querySelectorAll(".language-menu").forEach(menu=>{menu.classList.remove("open");menu.setAttribute("aria-hidden","true")});
+  document.querySelectorAll(".language-trigger").forEach(trigger=>trigger.setAttribute("aria-expanded","false"));
 }
 function setLanguage(code){
   if(!TATTOOUI_LANGUAGES[code])return;
@@ -763,9 +762,10 @@ function localizedAnnouncement(){
 }
 function header(){
 return `${location.hash.startsWith("#/bundle")||bundleCheckoutActive?"":`<div class="topbar"><span class="topbar-message">${esc(localizedAnnouncement())}</span></div>`}<header class="header"><nav class="nav">
-<div class="navlinks"><button onclick="home()">Shop</button><a class="bundle-nav-link" href="#/bundle?offer=choose">عروض الباقات</a><button onclick="home();setTimeout(()=>document.getElementById('story')?.scrollIntoView({behavior:'smooth'}),50)">Our story</button></div>
+<div class="navlinks"><button onclick="home()">Shop</button><a class="bundle-nav-link" href="#/bundle?offer=choose">عروض الباقات</a><button onclick="home();setTimeout(()=>document.getElementById('story')?.scrollIntoView({behavior:'smooth'}),50)">Our story</button>${((location.hash.replace(/^#/,"")||"/")==="/")?`<div class="desktop-language-slot">${languageSwitcher("desktopLanguageMenu")}</div>`:""}</div>
 <button class="iconbtn mobile-menu" onclick="toggleMobileMenu(event)" aria-label="Open menu" aria-expanded="false">☰</button>
 <div class="mobile-menu-panel" id="mobileMenuPanel" aria-hidden="true">
+  ${((location.hash.replace(/^#/,"")||"/")==="/")?`<div class="mobile-menu-language"><span class="mobile-menu-language-label">Language / اللغة</span>${languageSwitcher("mobileLanguageMenu")}</div>`:""}
   <button type="button" onclick="closeMobileMenu();goToShop()">Shop all</button>
   <a class="mobile-bundle-link" href="#/bundle?offer=choose" onclick="closeMobileMenu()">عروض الباقات <span>3 · 5 · 7 وشوم</span></a>
   <button type="button" onclick="closeMobileMenu();setTimeout(()=>document.getElementById('story')?.scrollIntoView({behavior:'smooth',block:'start'}),80)">Our story</button>
@@ -1570,4 +1570,29 @@ body.tattooui-controls-scrolling #tattoouiMusic{opacity:.5}
  #tattoouiMusic{right:max(12px,env(safe-area-inset-right))!important}
 }
 @media(prefers-reduced-motion:reduce){.language-switcher,#tattoouiMusic{transition:none}}
+</style>
+
+
+<style id="tattooui-language-header-placement">
+.language-switcher{position:relative!important;inset:auto!important;transform:none!important;z-index:65!important;direction:ltr}
+.desktop-language-slot{display:flex;align-items:center;margin-left:12px}
+.desktop-language-slot .language-trigger{width:auto;min-width:104px;height:38px;padding:0 10px;flex-direction:row;justify-content:space-between;gap:9px;border:1px solid var(--line);border-radius:999px;background:transparent;box-shadow:none;font-size:11px}
+.desktop-language-slot .language-label{display:inline;font-size:11px;font-weight:700;white-space:nowrap}
+.desktop-language-slot .language-flag{width:23px;height:15px;flex-basis:23px}
+.desktop-language-slot .language-menu{top:calc(100% + 7px);bottom:auto;right:0;width:140px;border-radius:10px;overflow:hidden}
+.desktop-language-slot .language-option{height:40px;padding:0 12px}
+.mobile-menu-language{display:none}
+@media(max-width:900px){
+ .desktop-language-slot{display:none}
+ .mobile-menu-language{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px 12px;margin:0 4px 8px;border-bottom:1px solid var(--line)}
+ .mobile-menu-language-label{font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--muted)}
+ .mobile-menu-language .language-trigger{width:auto;min-width:104px;height:40px;padding:0 10px;flex-direction:row;justify-content:space-between;gap:9px;border:1px solid var(--line);border-radius:9px;background:#fff;box-shadow:none;font-size:12px}
+ .mobile-menu-language .language-label{display:inline;font-size:12px;font-weight:700;white-space:nowrap}
+ .mobile-menu-language .language-flag{width:23px;height:15px;flex-basis:23px}
+ .mobile-menu-language .language-menu{position:static;display:none;width:100%;margin-top:8px;opacity:1;visibility:visible;transform:none;box-shadow:none;border-radius:9px}
+ .mobile-menu-language .language-menu.open{display:grid}
+ .mobile-menu-language .language-switcher{display:flex;flex-direction:column;align-items:stretch;flex:0 0 auto}
+ .mobile-menu-language .language-option{height:38px;padding:0 10px;font-size:12px}
+}
+body.cart-open .language-switcher{display:none!important}
 </style>
